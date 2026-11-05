@@ -15,6 +15,7 @@
 | Dormant strategy zoo | most KV strategies registry-only (`decode_live: False`); audit recommends wire-or-cull |
 | Eval-pool orphans | eval workers can survive `taskkill /F` (daemon cleanup only on exceptions) |
 | AGENTS.md `hybrid_offload.py` | the file lives at `forge/training/optim/hybrid_offload.py`; `ModelLoader.hybrid_offload` is a separate per-layer split |
+| D: drive is SMR + USB-BOT | WD Elements 2620 = device-managed SMR (WD40NDZW inside) on `USBSTOR` (no UASP, no cmd queue) — sequential ~230 MB/s but small-file I/O ~38 files/s and random writes collapse <10 MB/s when the CMR cache fills. Mitigation: packed single-file token cache (shipped); keep random I/O on C: (see [[Development]] storage topology) |
 
 ## Queued / in-flight (`docs/EVOLVE_ROADMAP.md`)
 

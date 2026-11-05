@@ -77,3 +77,25 @@ Pipelined safetensors 0.49 s vs 3.30 s · engine load ~2.4 s · bucketed
 static-graph decode **1258 tok/s** (proposer_mla_moe int4+rotorquant) ·
 ForgeQuant fused GEMM 3.96× @M=8 · BreakableCudaGraph 1.7–1.93× ·
 sleep/wake L1 ~2–3 s / L2 ~5–10 s.
+
+## Storage topology (measured 2026-11)
+
+| Drive | Device | Transport | Character |
+|---|---|---|---|
+| C: | AGI 1TB NVMe SSD | NVMe | fast random I/O; ~12 GB free — keep hot small-file caches here |
+| D: | WD Elements 2620, 4TB (WDBU6Y0040BBK, VID 1058 PID 2620) | **USB BOT (`USBSTOR`, not UASP)** | **device-managed SMR HDD** (WD40NDZW/WD40EDAZ inside; `fsutil sectorinfo` reports TRIM = WD's SMR tell) |
+
+Measured on D:: sequential ≈ 230 MB/s, per-small-file reads ≈
+**38 files/s (0.1 MB/s)** — ~2000× under-utilization on the 596k-file
+token cache. Causes: BOT serializes every command (no queue) + SMR
+band RMW collapses random writes to <10 MB/s with multi-second stalls
+once the CMR cache fills (the observed "10 MB/s" phases).
+
+**Rules for D::** large sequential I/O only — packed single-file
+caches (implemented: `DiskTokenCache` packs to one append-only file),
+checkpoint writes, datasets. Keep hot random I/O (small-file caches,
+pip/HF caches) off it. SMART works through the bridge via SAT
+(CrystalDiskInfo / `smartctl -d sat`); WD Drive Utilities is the only
+official tool (diagnostics + sleep timer; WD Dashboard does not
+support Elements externals). UASP is not user-switchable — the bridge
+enumerates as BOT.
