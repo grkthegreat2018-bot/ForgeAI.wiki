@@ -76,4 +76,5 @@ $env:PYTHONPATH="D:\windsurf\ForgeAI"
 - [[Development]] — tests, CI, lint, commit/agent directives
 - [[Scripts-Index]] — the 187 `scripts/` drivers by category
 - [[Docs-Index]] — annotated map of `docs/`
+- [[Tried-Inventory]] — **every experiment/angle already tried + verdicts**
 - [[Known-Issues-and-Roadmap]] — documented gaps + queued work

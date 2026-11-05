@@ -28,4 +28,5 @@
 - [[Development]]
 - [[Scripts-Index]]
 - [[Docs-Index]]
+- [[Tried-Inventory]]
 - [[Known-Issues-and-Roadmap]]
