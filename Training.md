@@ -60,7 +60,8 @@ tensorboard (`FORGE_TB_DIR=`), env-gated, every runner (A9).
 
 Muon family — `muon_sf_plain` is the production V3 baseline new
 optimizers must beat; `cpu_offload` V4 baseline for the 12 GB card.
-`fp8_training.py` (Smooth-SwiGLU), `r21_cross_domain.py` (HashedNLRQ).
+`fp8_training.py` (Smooth-SwiGLU), `r21_cross_domain.py` (HashedNLRQ),
+`hybrid_offload.py` (CPU/GPU split offload for training state).
 bitsandbytes 8-bit/4-bit optimizers available on Windows+Blackwell
 (falls back to `torch.optim.AdamW` if absent).
 

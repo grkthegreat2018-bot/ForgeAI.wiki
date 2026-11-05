@@ -13,7 +13,7 @@ self-improvement (RSI) loop.
 | Torch | 2.13.0+cu130 (Blackwell sm_120) |
 | Hardware target | RTX 5070 12 GB VRAM + 32 GB RAM, Windows 11 |
 | License | MIT |
-| Tests | 193 test files, `pytest tests/` (GPU tests marked) |
+| Tests | 178 unit + 15 integration/evolution test files, `pytest tests/` (GPU tests marked) |
 
 ## What lives here
 
@@ -72,5 +72,8 @@ $env:PYTHONPATH="D:\windsurf\ForgeAI"
 - [[FluxLM-and-STRATA]] — non-transformer memory models
 - [[GUI-and-Tools]] — forge_gui / forge_gui_server / agent tools
 - [[Security]] — sandbox, hardening posture, honest residuals
+- [[Evaluation-and-Benchmarks]] — eval harnesses + measured numbers
 - [[Development]] — tests, CI, lint, commit/agent directives
+- [[Scripts-Index]] — the 187 `scripts/` drivers by category
 - [[Docs-Index]] — annotated map of `docs/`
+- [[Known-Issues-and-Roadmap]] — documented gaps + queued work

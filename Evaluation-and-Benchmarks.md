@@ -1,0 +1,57 @@
+# Evaluation & Benchmarks
+
+## Evaluation harnesses (`forge/evaluation/`)
+
+| Harness | What it runs | Status |
+|---|---|---|
+| `external_eval.py` | ARC-E/C, HellaSwag, MMLU (loglikelihood MC) + GSM8K (greedy) over `data/eval/*.jsonl`; vendored, no lm_eval dep | working (A1) |
+| `run_external_eval.py` | script wrapper; `--compare` = regression gate vs `results/external_eval_v2.json` baseline | working |
+| `goal_scorer.py` | multi-dim: minimalism, efficiency, diversity, consistency, confidence | working |
+| `ckpt_tester.py` / `goal_tasks.py` | checkpoint eval harness + task set | working |
+| `test_model_compare.py`, `reasoning_benchmarks.py`, `livecodebench_eval.py`, `prompt_tests*.py` | old compare/ARC-AGI-2/LCB suites | removed — coverage moved to goal tasks |
+
+Baseline external eval (ForgeLM V2 bf16, audit 2026-10-31):
+`arc_easy .51 · arc_challenge .29 · hellaswag .45 · mmlu .33 · gsm8k .02`.
+
+## Measured performance (all internal, RTX 5070 — not externally validated)
+
+| Claim | Value | Source |
+|---|---|---|
+| Pipelined safetensors load | 0.49 s vs 3.30 s (6.4 GB V2 ckpt; 12.9 vs 1.9 GB/s) | `checkpoint_io.py` |
+| Full engine load | ~2.4 s | `bench_load_time.py` |
+| Decode (1.2B-class) | eager ~39 / static-graph ~76 / compiled ~107 tok/s | `decoding.py` |
+| Decode (proposer_mla_moe int4+rotorquant, bit-identical) | eager ~39 / compiled 598 / **bucketed static-graph 1258 tok/s** | AGENTS.md R66 |
+| ForgeQuant fused Triton GEMM | 3.96× @M=8, 2.86× @M=32, 1.70× @M=1 vs dequant+cuBLAS | `forge_quant.py` |
+| Qwen MLA-MoE decode | torchao int4 59.7 tok/s (no BCG) / _fq ~41 tok/s (BCG on) | AGENTS.md |
+| Spark `_fq` BCG | 62–76 tok/s, ~1.87 GB loaded | AGENTS.md / FAILURE_CATALOG |
+| BreakableCudaGraph | 1.70× prefill, 1.93× full capture, 3.8–5.2× faster build vs compile | `graphs/breakable_cuda_graph.py` |
+| torch.compile | 1.3–2× decode | `forge_engine_guide.md` |
+| PagedEviction | 3020 tok/s LLaMA-1B, +37% vs full | `kv/paged_eviction.py` |
+| MTP selfspec | 5.37× vs standard | `decoding.py` |
+| suffix_draft | 1.86× repetitive code, bit-identical | AGENTS.md |
+| Sleep/wake | L1 ~2–3 s, L2 ~5–10 s | `engine_lifecycle.py` |
+| FluxLM ingest | 4.5–7.5K tok/s bulk; 1501 tok/s corpus | audit/CHANGELOG |
+| STRATA M1 | ~1700 tok/s predict / ~86 tok/s learn (CPU-eager) | `STRATA_M1_DESIGN.md` |
+| V14-RSI | ~108 tok/s bf16 compiled vs 19 eager; path to ~1k | `V14_RSI_DESIGN.md` |
+
+## Memory-floor probe results (2026-11-03)
+
+- Fractional-KV + recompute decode: KV→0 at ~2.3× decode cost
+  (bit-exact fp64, argmax-identical ~98–99% fp16).
+- Trained weights ~incompressible: byte-entropy 6.29/8 (floor 1.27×).
+- Real KV on proposer_mla_moe: entropy ~6.3/8, rank99(K)~64–90/128;
+  int8 past-KV argmax-identical E2E.
+- Chinchilla coupling: halving loss-excess ≈ ×7.68 params.
+
+## Testing conventions
+
+`tests/unit/` (178 files, CPU) · `tests/integration/` (GPU: cross-thread
+engine, e2e generate, quant parity) · `tests/evolution/` (domain +
+migration + persistence suites, `run_evolve.py` driver) ·
+`tests/fixtures/` · root `conftest.py`. Markers: `slow`, `gpu`,
+`integration`. Regression anchors worth knowing:
+`test_research_import_ratchet.py` (61-import ratchet),
+`test_v14_rsi.py`, `test_lfm3_d1_parity.py`, `test_swa_ring_kv.py`,
+`test_share_rope.py`, `test_fused_qkv_gate.py`, `test_conv_widen`,
+`test_zero_centered_norm`, `test_sft_tokenizer_namespace.py`,
+`test_distill_quant_patch.py`, `test_eval_pool_integrity.py`.

@@ -24,5 +24,8 @@
 **Ops**
 - [[GUI-and-Tools]]
 - [[Security]]
+- [[Evaluation-and-Benchmarks]]
 - [[Development]]
+- [[Scripts-Index]]
 - [[Docs-Index]]
+- [[Known-Issues-and-Roadmap]]
