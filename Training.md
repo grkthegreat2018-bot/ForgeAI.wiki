@@ -75,6 +75,28 @@ the qwen3b adapter would shape-crash on LFM3). LoRA targets on LFM3:
 covers GQA+conv; `gate_proj` skipped by min_size). Multi-GB merged-model
 saves live under `research/checkpoints/lora_merged/<registry>/`.
 
+**Fused-QKV LoRA (2026-11-05 fix, `d003e24`)**: on models with fused
+`qkv_proj` (Spark-X2.6 and any `_fused_qkv` build), targeting
+`q_proj/k_proj/v_proj` attaches adapters to **dead modules** — the fused
+forward never calls them, so `lora_B` stays zero and attention never
+adapts. Target `qkv_proj` instead: the adapter is applied to the fused
+GEMM output before the q/k/v/gate split, and `merge_lora_adapters`
+mirrors the merged delta back into the separate projections so both
+checkpoint representations agree. `convert_to_bitnet_everywhere` now
+clears `_fused_qkv`/`_fused_gate_up` when it ternarizes the underlying
+linears (previously the stale fused weights stayed live and the BitNet
+modules + adapters were dead code).
+
+**SFT gotchas (sft1 postmortem, `56e0437`)**: `--bitnet-everywhere`
+(default ON) makes adapters learn *ternary-quantization compensation* —
+merged onto fp inference weights that correction is destructive noise.
+For SFT on a shipped-fp model use `--no-bitnet-everywhere` +
+`--manual-lora`. `--pack-sequences` (default ON) concatenates examples
+with no boundary attention mask (`emit_cu_seqlens` exists but is
+unconsumed) — cross-doc prediction inflates loss; `--no-pack-sequences`
+for clean supervision. A healthy 1.7B SFT loss is ~1; if the run sits at
+~10 the setup is wrong — abort and check, don't finish it.
+
 ## GRPO (`forge/self_play/grpo_trainer.py`)
 
 Fully implemented: MC-GRPO (median baseline, small groups), turn-level
