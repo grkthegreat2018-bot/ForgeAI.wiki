@@ -1,6 +1,6 @@
 # Decoding & Engine Flags — History & Verdicts
 
-Back to [Tried Inventory](../Tried-Inventory). Current-state reference:
+Back to [[Tried-Inventory]]. Current-state reference:
 [[Decoding]], [[ForgeEngine]].
 
 ## Decode / speculative attempts

@@ -1,6 +1,6 @@
 # Reverted Promotions & External Postmortems
 
-Back to [Tried Inventory](../Tried-Inventory).
+Back to [[Tried-Inventory]].
 
 ## Evolution promotions — kept (validated)
 

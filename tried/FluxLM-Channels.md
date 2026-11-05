@@ -2,7 +2,7 @@
 
 ~25 memory-channel families in `forge/model/flux/`. FluxLM is the
 auditable-memory research vehicle; STRATA gets the packed deployment
-form. Back to [Tried Inventory](../Tried-Inventory).
+form. Back to [[Tried-Inventory]].
 
 ## ✅ Live / wins
 

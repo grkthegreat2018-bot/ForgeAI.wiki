@@ -1,7 +1,7 @@
 # Quantization Attempts — History & Verdicts
 
 Full attempt history. For the *current* feature surface see
-[[Quantization]]. Back to [Tried Inventory](../Tried-Inventory).
+[[Quantization]]. Back to [[Tried-Inventory]].
 
 | Method | Result | Verdict |
 |---|---|---|

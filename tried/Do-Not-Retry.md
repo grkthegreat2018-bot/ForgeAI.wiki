@@ -1,7 +1,7 @@
 # Do-Not-Retry Shortlist + Open Items
 
 The actionable page for future agents. Each item has a measured reason.
-Back to [Tried Inventory](../Tried-Inventory).
+Back to [[Tried-Inventory]].
 
 ## Do not retry
 

@@ -18,17 +18,17 @@ technique** — many entries are recorded dead ends with measured reasons.
 
 | Page | Covers |
 |---|---|
-| [Rounds R32–R48](tried/Rounds-32-48) | quant / KV / stability / adapters era |
-| [Rounds R49–R70](tried/Rounds-49-70) | frontier arch, FluxLM, static graphs |
-| [EXP-1 surfaces](tried/EXP-1-Architecture) | 11 controlled experiments on Qwen2.5-0.5B |
-| [FluxLM channels](tried/FluxLM-Channels) | ~25 memory families: wins + dead ends |
-| [Quantization attempts](tried/Quantization) | AWQFP4 champion → sub-2-bit dead ends |
-| [KV strategies](tried/KV-Strategies) | 31 registered, 4 live |
-| [Decoding + engine flags](tried/Decoding) | spec paths, graph attempts, 58 `use_*` flags |
-| [Training + adapters](tried/Training-and-Adapters) | 7 adapter families, optimizers, RL, landed fixes |
-| [Model ports](tried/Model-Ports) | 5 shipped, 1 shelved, 1 on hold |
-| [Reverts + postmortems](tried/Reverts-and-Postmortems) | bad promotions + lessons from external failures |
-| [Do-not-retry + open](tried/Do-Not-Retry) | shortlist + revisit conditions |
+| [[Rounds-32-48]] | quant / KV / stability / adapters era |
+| [[Rounds-49-70]] | frontier arch, FluxLM, static graphs |
+| [[EXP-1-Architecture]] | 11 controlled experiments on Qwen2.5-0.5B |
+| [[FluxLM-Channels]] | ~25 memory families: wins + dead ends |
+| [[Quant-Attempts]] | AWQFP4 champion → sub-2-bit dead ends |
+| [[KV-Strategies]] | 31 registered, 4 live |
+| [[Decode-Attempts]] | spec paths, graph attempts, 58 `use_*` flags |
+| [[Training-and-Adapters]] | 7 adapter families, optimizers, RL, landed fixes |
+| [[Model-Ports]] | 5 shipped, 1 shelved, 1 on hold |
+| [[Reverts-and-Postmortems]] | bad promotions + lessons from external failures |
+| [[Do-Not-Retry]] | shortlist + revisit conditions |
 
 ## Do-not-retry shortlist (the TL;DR)
 

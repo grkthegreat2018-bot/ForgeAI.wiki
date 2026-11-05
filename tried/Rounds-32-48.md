@@ -1,7 +1,7 @@
 # R&D Rounds R32–R48
 
 Round-by-round map for the quantization / KV / stability / adapters era.
-Back to [Tried Inventory](../Tried-Inventory).
+Back to [[Tried-Inventory]].
 
 | Round | Theme | Result |
 |---|---|---|
@@ -23,4 +23,4 @@ Back to [Tried Inventory](../Tried-Inventory).
 
 Round source files live in `docs/rd_round_32.md` … `docs/rd_round_49_plan.md`.
 Earlier rounds (1–31) and 42–43 were lost to CHANGELOG rotation — see
-the [index caveat](../Tried-Inventory).
+the [[Tried-Inventory|index caveat]].

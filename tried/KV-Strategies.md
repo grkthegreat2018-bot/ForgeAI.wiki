@@ -1,6 +1,6 @@
 # KV Cache Strategies — 31 Registered, 4 Live
 
-Back to [Tried Inventory](../Tried-Inventory). Current-state reference:
+Back to [[Tried-Inventory]]. Current-state reference:
 [[KV-Cache-and-Attention]].
 
 ## Live (`compact_past_kv` seam, R60-4)
@@ -24,7 +24,7 @@ passes through), throttled to `compact_over` watermark crossings + every
 
 - **s4r** stays registered as the correctness baseline/fallback.
 - **LloydMaxRotatedKV/RotorQuant** = the shipped 2-bit KV path
-  (4.9× calibration-free) — see [tried/Quantization](Quantization).
+  (4.9× calibration-free) — see [[Quant-Attempts]].
 - **exp_cxl tiered KV** (GPU hot + pinned CPU): flat 12.6MB @8K,
   bit-exact, −52% speed — capacity feature, not speed.
 - **batched+snapkv combo**: 21.6 tok/s anomaly vs ~80 — unexplained,

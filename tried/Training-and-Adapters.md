@@ -1,6 +1,6 @@
 # Training, Adapters & Optimizers — History
 
-Back to [Tried Inventory](../Tried-Inventory). Current-state reference:
+Back to [[Tried-Inventory]]. Current-state reference:
 [[Training]], [[Evolution-RSI]].
 
 ## Adapters (R38, all shipped)

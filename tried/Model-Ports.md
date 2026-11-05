@@ -1,7 +1,7 @@
 # Model Ports — History & Verdicts
 
 Port-first, train-second is policy (AGENTS.md §A). Back to
-[Tried Inventory](../Tried-Inventory). Preset details: [[Model-Presets]].
+[[Tried-Inventory]]. Preset details: [[Model-Presets]].
 
 | Port | Parity | Verdict |
 |---|---|---|

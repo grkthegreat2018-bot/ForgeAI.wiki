@@ -31,11 +31,11 @@
 
 **Tried Inventory** (what we already tried)
 - [[Tried-Inventory]] — index + do-not-retry shortlist
-- [Rounds R32–R48](tried/Rounds-32-48) · [R49–R70](tried/Rounds-49-70)
-- [EXP-1 surfaces](tried/EXP-1-Architecture) · [FluxLM channels](tried/FluxLM-Channels)
-- [Quant attempts](tried/Quantization) · [KV strategies](tried/KV-Strategies)
-- [Decoding + flags](tried/Decoding) · [Training + adapters](tried/Training-and-Adapters)
-- [Model ports](tried/Model-Ports) · [Reverts + postmortems](tried/Reverts-and-Postmortems)
-- [Do-not-retry + open](tried/Do-Not-Retry)
+- [[Rounds-32-48]] · [[Rounds-49-70]]
+- [[EXP-1-Architecture]] · [[FluxLM-Channels]]
+- [[Quant-Attempts]] · [[KV-Strategies]]
+- [[Decode-Attempts]] · [[Training-and-Adapters]]
+- [[Model-Ports]] · [[Reverts-and-Postmortems]]
+- [[Do-Not-Retry]]
 
 - [[Known-Issues-and-Roadmap]]

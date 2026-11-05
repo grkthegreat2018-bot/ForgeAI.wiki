@@ -3,7 +3,7 @@
 Controlled experiments on the Qwen2.5-0.5B test bed
 (`forge/exp/`, probe scripts `scripts/exp_*.py`). EXP-1 established the
 methodology: zero-init-gate grafts verified lossless, tiny aux-training
-runs, frozen-model measurements. Back to [Tried Inventory](../Tried-Inventory).
+runs, frozen-model measurements. Back to [[Tried-Inventory]].
 
 | Experiment | Mechanism | Result | Verdict |
 |---|---|---|---|

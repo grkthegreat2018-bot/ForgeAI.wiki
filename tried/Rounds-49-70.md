@@ -2,7 +2,7 @@
 
 Frontier-architecture, FluxLM, and static-graph era. Primary source for
 R49+ is `.devin/scratchpad.md` plus round notes in `docs/`.
-Back to [Tried Inventory](../Tried-Inventory).
+Back to [[Tried-Inventory]].
 
 | Round | Theme | Result |
 |---|---|---|
