@@ -1,0 +1,103 @@
+# KV Cache & Attention
+
+## The honest picture (audit A2, `forge/engine/kv_backend.py`)
+
+Decode runs on per-layer `past_kv` tensors **directly**. ~30 registered
+`KVCacheStrategy` classes are bookkeeping objects — the only live seam is
+`compact_past_kv`, called by `_maybe_compact_past_kv` in
+`engine_generation.py`. `info()` reports `decode_live` per strategy.
+
+| Strategy | Mechanism | Status |
+|---|---|---|
+| `beacon` | importance-scored prefix eviction | decode-live |
+| `anchor` | anchor-token retention + eviction | decode-live |
+| `metakv` | learned/meta eviction policy | decode-live |
+| `flux` | flux-scored compaction | decode-live |
+| `standard` `paged` `rotorquant` `hadamard_int4` `compressed` `streaming` `snapkv` `snapkv_4bit` `paged_eviction` `xquant` `cpu_offload` `s4r` `hqe_kv` + ~15 more | selectable caches / bookkeeping | mostly `decode_live: False` |
+
+Dormant exact-memory paths also registered but never called by decode:
+`ResidualStreamCache`, `CaptureKVCache`, `XQuantKVCache` (rematerialize),
+`HiSparseKVCache`.
+
+Compaction semantics: compacts `(k, v)` tuple entries only — dict SSM/conv
+state passes through untouched. Throttle: `compact_over` watermark
+crossings + every 32 steps + once forced after prefill.
+
+## `PreAllocatedKVCache` — the production cache
+
+`forge/model/kv_cache.py`. O(1) append, INT8 quant option, and **R66
+tensor-position mode** (`pos_t`): `enable_tensor_pos`/`sync_tensor_pos`/
+`append_t` — `index_copy_` device-indexed writes, no python-int slicing.
+This is what makes decode capturable by CUDA graphs.
+
+Under `pos_t`, GLA + GQA attention read the **full buffer** with future
+slots masked by `attention_bias`; `mask_buf` doubles as the `position_ids`
+source (cumsum) and the future-slot mask.
+
+## Static-KV decode graphs (R66)
+
+`BreakableCudaGraph.capture_decode(decode_step=)` requires a static-KV step
+callable (refuses context-free captures — they were silently wrong) and
+validates warmup OUTSIDE `torch.cuda.graph` (capture-time exceptions
+poison the stream).
+
+`feature_registry._h_breakable_cuda_graph` builds the shared cache+mask at
+activation and captures **one graph per KV-length bucket** (512..8192):
+each capture sets `cache.view_len=b` and passes `mask_buf[:, :b]`, so
+recorded attention reads only [:b] of shared storage — a bucket switch
+costs zero data movement and bounds wasted attention to ~4×.
+Compiled-model step tried ×2 per bucket, eager fallback per bucket;
+`_decode_state['compiled_step']` = all-buckets-fused.
+`StandardDecoding._generate_static` replays per token
+(`mask_buf[pos]=1 → pos_t=pos → input copy → smallest bucket ≥ pos+1 →
+replay`).
+
+Measured on `proposer_mla_moe` (int4+rotorquant, 256-token decode,
+bit-identical): eager-KV ~39 → compiled-functional 598 →
+**bucketed static-graph 1258 tok/s (2.1×)**.
+
+## CPU / disk tiers
+
+- `forge/engine/kv/cpu_kv_offload.py`: `CPUKVCache` hot GPU window (≤8192)
+  + cold CPU RAM; `DiskKVCache` adds mmap disk tier + LRU cascade.
+  128K ctx ≈ 1.07 GB GPU + 3.22 GB CPU at 32K hot window.
+- `forge/engine/airllm_streamer.py`: per-layer shard streaming for models
+  exceeding VRAM (auto-enabled when checkpoint doesn't fit).
+- `forge/model/loader.py` `hybrid_offload`: per-layer GPU/CPU split.
+
+## Prefix caching
+
+`forge/engine/prefix_cache.py`:
+
+- `LRUPrefixCache` — bounded dict (default 64 entries).
+- `ChunkedPrefixCache` — LMCache port: 256-token chunks, rolling hash,
+  longest-prefix match incl. partial hits, token-equality verified.
+- `LearnedPrefixCache` — ML-guided eviction (`use_learned_prefix_cache`).
+- `use_hotprefix` — hotness-aware GPU/CPU promotion; `use_unified_radix` —
+  HiCache-style L1/L2/L3 radix tree.
+
+## Attention kernels (`forge/engine/attention/`)
+
+| Module | Technique | Claimed gain |
+|---|---|---|
+| `fused_qk_norm_rope_cache.py` | fused QK-norm+RoPE+KV-write(+quant) | 5–10% decode |
+| `fa4_attention.py` | FlashAttention-4 (Blackwell) | 1.3× prefill |
+| `atflash.py` | per-RoPE-wavelength pruning | 37–48% attn |
+| `cosa.py` | CoSA sparse attention | 4.93× @128K |
+| `compact_attention.py` | block-union select for chunked prefill | 2.72× @128K |
+| `pod_attention.py` | prefill-decode overlap | 28% hybrid batches |
+| `seq_aware_split.py` | seq-aware FA split for low-head models | 21–24% SM |
+| `faser.py` | fine-grained spec-decode phase mgmt | — |
+| `flex_decoding.py` | PyTorch FlexAttention backend | — |
+| `aoh_retmask.py` (`kv/`) | Autonomy-of-Heads sparse decode | 66% decode cut |
+
+## Position / long-context (`forge/engine/position/`, `scheduler/`)
+
+`use_jet_long` (dynamic bifocal RoPE, zero-shot 128K), `use_rope_id`
+(in-distribution high-freq), `use_lerope` (learnable freqs, −3.4%),
+`use_lampe` (length-aware multi-grained), `use_seq_split`.
+
+## MoE routing (`scheduler/moe_optim.py`)
+
+`use_elbow_moe` (dynamic top-k, −5.3% latency), `use_alloc_moe`
+(budget-aware, 1.34×), `use_lda_moe` (distribution-consistent).

@@ -1,0 +1,91 @@
+# Evolution & RSI Loop
+
+`forge/evolution/` — three layers: **ForgeEvolve** (domain optimizer),
+**CodeEvolve** (program evolution), **RSI loop** (evolve → SFT export →
+LoRA hone → next round). Roadmap: `docs/EVOLVE_ROADMAP.md`.
+
+## ForgeEvolve (`engine.py`, `domain_spec.py`, `domains/`)
+
+MAP-Elites/bandit evolutionary optimizer over `BaseDomain` specs.
+CLI: `python -m forge.evolution --domain <name>`. `scout.py` =
+OpenEvolve-lite discovery engine (TPE proposer + domain bandit +
+cross-domain param priors). Non-code domains exist: `cev_math_solver`
+(accuracy), `cev_rle_codec` (compression ratio). `Target.resolve` checks
+`targets/` then `domains/`, both in `DEFAULT_TARGETS`.
+
+## CodeEvolve (`code_evolve.py`)
+
+OpenEvolve-style **program** evolution. `Target` files declare
+`SEED_CODE`/`REQUIRED`/`test(ns)`/`bench(ns)`/`METRIC`/`GOAL`. Proposers
+(`mut`/`mix`/`llm`/`basin`/`none`) emit candidates → free gates → isolated
+eval (`_candidate_eval.py` subprocess or persistent `EvalPool` workers)
+→ replicated verify → promote on verified win only.
+
+**Proposer**: LFM3-1.7B (`lfm3_1p7b_cc` port, fp32 parity 3.6e-5, `_fq`
+1.43 GB pack). Tools in-context: `SEARCH:`/`FETCH:`/`INSIGHT:` with
+budget+cache caps (`research.py` free keyless chain: ddgs → arXiv +
+Semantic Scholar → tavily/exa fallback; `jina_fetch` → trafilatura).
+`--proposer-think` (reasoning prefill), `--proposer-compile`,
+`--lora-root`/`--lora-tag` (tagged adapters), `--no-eval-pool --workers 1`
+(serial debug). `LLMProposer.release_engines()` frees VRAM between
+evolve/hone; `safety_margin_gb=3` keeps the compositor alive.
+
+**Auto-targets**: `auto_targets.py` — `@self_improve` harvester →
+`targets/auto_*.py` specs from live production source; 12 functions
+annotated, merged into `rsi_evolve` by default.
+
+**Steal-first features** (shipped): FunSearch k=2 parents, STaR repair
+regen, engine_tools web fallback, hint bandit (`_HINTS` Beta arms →
+`mutator_op_stats`), eval-cascade cheap gate, FunSearch island cull+clone,
+MAP-Elites bins, hardened `_extract_code` (think-strip, leaked ChatML
+markers, fence variants, required-name preference, prose salvage),
+primed prompts, conditional output contract, same-batch dedup,
+`_tried_gists` anti-dup, proposal telemetry, `export_validity_pairs`.
+
+## RSI loop (`scripts/rsi_evolve.py`)
+
+Per round: run target set → `export_sft` (verified child>parent pairs) +
+`export_validity_pairs` (malformed/dup as rejected — validity-DPO) →
+`finetune_proposer --mode lora` hones tagged adapters that hot-swap next
+round. **The proposer trains on its own verified wins.**
+
+```powershell
+.\venv\Scripts\python.exe -u scripts\rsi_evolve.py `
+  --model research\checkpoints\lfm3_1p7b_cc_fq `
+  --lora-root forge\evolution\loras_lfm3 `
+  --proposer basin --llm-every 1 --basin-batch 32 `
+  --min-new 32 --finetune-every 1 --research `
+  --db forge_evolve.db --status results/rsi_lfm3 --minutes 60
+```
+
+Other CLIs: `scripts/fn_evolve.py` (single target), `evolve_all.py`
+(evolve-only), `evolve_watch.py` (live status), `show_winners.py`
+(review promoted code), `ledger_audit.py` (promotion-ledger audit).
+
+## Durability (what survives SIGKILL)
+
+- `code_programs` rows — every candidate INSERTed per eval (code,
+  metrics, score, stage, prompt, parent_hash)
+- `code_insights` — verified wins land immediately
+- `mutator_op_stats` — mutator bandit persisted, warm-starts
+- Incumbent resume (`cfg.resume` default): re-gates all-time best
+  through CURRENT test, repopulates island elites + dedup from
+  `code_programs`
+- WAL journal on the DB
+
+Lost on kill: in-flight evals, per-island bandit arms (memory-only),
+the `runs` summary row.
+
+## Promotion policy
+
+Promote on **verified** win only. Reverted examples (synthetic-metric
+reward hacks): MoE top_k=1 (trivial non-ensemble), RoPE θ=10M (angle
+diversity ≠ quality), warmup=0 (AUC ≠ stability), label-smoothing 0.29.
+Scoring now has diversity/compat/stability/smoothing penalties.
+
+## Queued work (roadmap)
+
+Randomized bench inputs (reward-hack armor) · API-teacher ensemble
+proposals via `forge/distillation` free tiers · GemLite+HQQ proposer path
+· `sft_train --distill` implementation · LoftQ/QA-LoRA init · expanded
+auto-target coverage · AWQ/GPTQ-style `prequant_forge_quant` quality.

@@ -1,0 +1,78 @@
+# Self-Play
+
+`forge/self_play/` — the unified infinite loop (tool-use + AZR
+curriculum), sandbox, discovery subsystem, GRPO trainer.
+
+## Infinite loop (`infinite_loop.py`)
+
+`Self-Play → Export → Finetune/GRPO → Evaluate → Promote/Demote → Repeat`
+
+`LoopConfig` defaults:
+
+| Param | Value | Param | Value |
+|---|---|---|---|
+| tasks_per_epoch | 50 | ft_max_steps | 200 |
+| max_turns | 5 | ft_lr | 1e-5 |
+| max_gen_tokens | 256 | ft_batch_size | 2 |
+| temperature | 0.7 | ft_seq_len | 1536 |
+| min_reward | 0.4 | use_grpo | False |
+| grpo_group_size | 4 | max_epochs | 10 |
+| eval_threshold | 0.7 | | |
+
+Per-epoch: frozen 8-item `_CAPABILITY_PROBE` scored on the candidate;
+`capability_score` + `capability_trajectory` (last-25) land in
+status.json (`--no-capability-probe` to disable) — audit A14.
+
+## Discovery subsystem (`self_play/discovery/`)
+
+**Tool registry** (`discovery_tools.py`):
+
+| Tool | Purpose |
+|---|---|
+| `think` / `sudo_think` | thought / meta-reasoning recording |
+| `run_script` | sandboxed Python (8 s timeout, no network) |
+| `web_search` | DuckDuckGo HTML, no key |
+| `save_research` / `propose_theory` / `update_theory` / `record_discovery` | research ledger |
+| `query_db` | read-only SQL on memory DB |
+| `migrate_schema` | audited DDL (CREATE/ALTER/INDEX only) |
+| `summarize_context` | model summarizes its own context |
+| `finish_session` | end session |
+
+**Tool-call format** (`qwen_adapter.py`): literal text markers;
+3-phase parse fallback (marker-JSON → bare JSON → LFM2.5 Pythonic);
+`json_repair` for malformed output; **xGrammar** constrained decoding —
+free text until `{`, then grammar enforces valid JSON + tool-name enum.
+Known quirk: model sometimes emits `<tool_call:` with a colon — parser
+compensates.
+
+**Context manager** (`discovery_loop.py`): 32K token budget, 4K reserved
+for gen; compresses at 75%; keeps system + tool defs + last 6 turns;
+never splits tool_call/tool_result pairs; heuristic or model summaries.
+
+**Discovery DB** (`discovery_db.py`): SQLite, 11 tables — sessions,
+thoughts, scripts, research, theories, discoveries, events,
+schema_migrations, epochs, distill_runs, `tool_trajectories` (full
+multi-turn conversations + reward for SFT/RL).
+
+**Epoch manager** (`epoch_manager.py`): DB quality = coverage 40% +
+resolution 20% + script quality 20% + trajectory quality 20%; distill
+every 12 epochs else finetune; promote/archive on quality+skill+compute.
+
+## Sandbox
+
+All model-generated code routes through `research/persistent_executor.py`
+(persistent workers) or `build_once_script()` (one-shot): PEP 578 audit
+hook denies process/network/ctypes/frame/code-obj events, confines
+fs ops to a per-worker jail, restricted builtins, env scrub, Windows Job
+Object (tree-kill + memory cap). `self_play_sandbox.py` wraps persistent
++ once fallback; `infinite_curriculum._execute_sandbox` same containment.
+Details in [[Security]].
+
+## Live-learning flags
+
+`--flux-gen-live` (implies `--flux-gen-channels`), `--flux-gen-consolidate`
+per-epoch complement. L1/L2 stack validated on `lfm3_1p7b_cc_fq`:
+L1 = SuffixMemory exact traces (recall CE 5.10→2.45); L2 = sleep-cycle
+LoRA consolidation (lr 5e-4 + replay: fact CE 7.22→5.42, drift +0.31;
+lr 3e-3 forgets catastrophically — rollback required by design).
+`engine.consolidate_pairs()` is the in-engine L2 API.

@@ -1,0 +1,75 @@
+# Decoding
+
+`forge/engine/decoding.py` `build_decoding()` — unknown names raise
+`ActivationError` (never silently `standard`). No beam strategy
+registered (beam exists only in `test_time_scaling.py`).
+
+## Strategy registry
+
+| Strategy | Mechanism | Status / claim |
+|---|---|---|
+| `standard` | autoregressive w/ KV; static-graph replay path; EOS/stop/degen checks; suffix-mem + compaction hooks | live; comment: eager ~39 / static-graph ~76 / compiled ~107 tok/s |
+| `speculative` / `external_draft_speculative` | draft proposes, target verifies in one pass; `confidence_tau` truncation; KV rollback + recurrent repair | live |
+| `ngram_speculative` | n-gram lookup draft, no second model | live |
+| `suffix_draft` | SuffixMemory sidecar IS the draft (`SuffixDraftModel` shim, `ngram_mem.py`); zero-VRAM | 1.86× repetitive code, bit-identical greedy; `confidence_tau=0.3` REQUIRED |
+| `medusa` | parallel heads predict t+1…t+4 (`decoding/medusa.py`, `MedusaTrainer`) | doc: 2–3× |
+| `dspark` | semi-AR: parallel heads + GRU bias + confidence head + hw-aware verify len (`decoding/dspark.py`, arXiv 2607.05147) | wired, ~3× |
+| `eagle3` | feature-level draft on low/mid/high hiddens, fused 3d→d, dynamic draft tree (`decoding/eagle.py`) | doc: 3–5× |
+| `mtp_selfspec` | checkpoint MTP heads; 7 draft tokens, 0.95 thr, 0.10 draft ratio | comment: 5.37× on RTX 5070 + LFM2.5-1.2B |
+| `self_speculative_sparse` | same model drafts w/ sparse attn, full-verify | live |
+| `specbound` | early-exit draft + full-model verify; greedy bit-identity | wired |
+| `dola` | early-vs-final layer logit contrast | live |
+| `batched` (`batched_decoding.py`) | GEMV→GEMM multi-prompt, per-seq sampling | comment: 3–5× @1.2B |
+| `uno` (`decoding/uno.py`) | Psi-Spec block decoding, pluggable proposer (default Ngram), entropy-bounded stop, greedy bit-exact | wired |
+
+Supporting modules: `adaptive_speculative.py` (n-gram+EAGLE-3, up to 4.9×
+code), `suffix_decoding.py` (suffix-tree, 1.5–2× repetitive),
+`peagle.py` (1.05–1.69× over EAGLE-3), `megakernel.py` (whole-step graph +
+max-autotune, 1.5–3× launch-bound), `lookahead_gate.py` (2.6–7.9× block
+acceptance), `mtp.py` (`MTPHead`/`MTPTrainer`, MTP-D distill),
+`acceptance_losses.py` (EAL/WTV), `edit_decode.py` (CopySpan driver).
+
+## Spec-KV rollback invariant
+
+All spec strategies roll back via shared `_spec_snapshot` /
+`_spec_truncate` / `_spec_repair`: verify failures replay the committed
+recurrent context against the pre-verify cache. New spec strategies must
+reuse these helpers.
+
+## The flagship perf path (R66)
+
+`PreAllocatedKVCache` `pos_t` mode + per-bucket `BreakableCudaGraph`
+replay — see [[KV-Cache-and-Attention]].
+
+| Path | tok/s (proposer_mla_moe, int4+rotorquant, 256-tok decode, bit-identical) |
+|---|---|
+| eager KV | ~39 |
+| compiled functional | 598 |
+| **bucketed static graph** | **1258 (2.1× vs compiled)** |
+
+## Suffix-draft contract
+
+`enable_suffix_memory()` FIRST → `activate(decoding="suffix_draft")` →
+builds `ExternalDraftSpeculativeDecoding` on the shim. The spec loop feeds
+`suffix_mem` (prompt at prefill, `feed_one` per committed token) so
+`mem._tail` is the committed-context source of truth. Check
+`spec_report()['accept_rate']` before crediting speedups — at
+accept_rate≈0 the gain is amortized Python overhead (2 commits/round),
+not acceptance.
+
+## Sampling
+
+One pipeline everywhere (`_sample_next_token`): rep-penalty → temp → DRY
+→ min-p → min-k → top-k → top-p → multinomial or seeded SplitMix64 draw.
+`SamplingParams`: `max_new_tokens, temperature, top_p, top_k,
+repetition_penalty, min_p, min_k, dry_*, stop, mem_bias, suffix_gate,
+seed, loop_detect`.
+
+## CUDA-graph acceleration modes
+
+`acceleration=`: `cuda_graph`, `airllm_streaming`, `megakernel`,
+`flex_decoding`. Plus graph family in `forge/engine/graphs/`:
+`breakable_cuda_graph.py` (1.70× prefill / 1.93× full, 3.8–5.2× faster
+build vs compile), `block_fusion.py`, `compile_autotune.py`, `foundry.py`
+(template graph, 10× startup). Legacy `acceleration="cuda_graph"` was
+silently wrong → retired to BreakableCudaGraph.

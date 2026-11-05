@@ -1,0 +1,74 @@
+# Quantization
+
+Two homes: `forge/quant/` (adaptive + ForgeQuant) and
+`forge/keys/quantization/` (checkpoint-conversion keys). Quantization is
+a first-class citizen on the 12 GB card — not a fallback.
+
+## Weight quantization (`activate(quantize=…)`)
+
+| Mode | Type | Compression | Status |
+|---|---|---|---|
+| `int4` | per-group symmetric weight-only | ~3.8× | working (torchao; packed tensors can't BCG-capture) |
+| `int8` | per-channel weight-only | ~2× | working |
+| `fp8` | `torch._scaled_mm` native (Blackwell) | ~2× | working |
+| `w8a8` | fp8 + α=0.999 | ~2× | working |
+| `nvfp4` | NVFP4 | — | working |
+| BitNet b1.58 | 1.58-bit ternary | ~8× | working (`keys/quantization/bitnet_b158_key.py`; `convert_model_to_int8`, `_Int8TrainableFn` GPU↔CPU master) |
+| IRI-FP4 | packed FP4 + iterative residual | ~4.4× (9 bits/w effective) | `IRIFP4Key`, `IRIFP4Linear`, lossless×2 |
+| ForgeQuant | int4 packed dir `_fq` + fused Triton GEMM | ~3.8× + fast decode | `prequant_forge_quant.py` bakes dir CPU-only |
+| SpinQuant | Hadamard rotation | — | key only |
+| WANDA | pruning | — | not implemented |
+
+## ForgeQuant (`forge/quant/forge_quant.py`, `scripts/prequant_forge_quant.py`)
+
+- Packed `*_fq` dirs: `dense_packed`/`sparse_packed` → `ForgeQuantLinear`
+  shells swapped in at load (`_forgequant_prequant` marker keeps BCG on).
+- **Fused batched Triton GEMM** (`_fq_int4_gemm_kernel`, M≤32 dispatch,
+  `tl.dot` ieee): measured vs dequant+cuBLAS on RTX 5070 —
+  M=8 **3.96×**, M=32 2.86×, M=1 GEMV 1.70×.
+- `--rotate` / `use_rotation` — QuaRot-style Hadamard per-group outlier
+  spreading (~2.3× lower fwd error on outlier-heavy weights, neutral on
+  Gaussian; `forge_convert.json {"fq_rotation": true}`).
+- **ForgeQ-R residual** (`--residual-rank N`): fp16 low-rank correction
+  `res_a[O,r] @ res_b[r,I]` on each packed matrix (LoftQ-style
+  alternation), applied AFTER quant output + LoRA in
+  `ForgeQuantLinear.forward`; `merge_lora()` refits. Loss-REDUCED not
+  lossless (r16 ≈ 4–6% size). Verdict: int4 error near-white, r16 ≈ 1%
+  Frobenius gain — skip bigger ranks.
+- NF4 merged saves need offline `weight_packed`→`.weight` dequant
+  (one-liner in scratchpad 2026-10-27).
+
+## KV-cache quantization
+
+| Scheme | Bits | Status |
+|---|---|---|
+| RotorQuant KV (`kv_cache="rotorquant"`) | 3–4 | working — Givens rot + Lloyd-Max; **only auto-assigned when `quarot` keystack exists** (A19 honesty) |
+| `hadamard_int4` | 4 | registered |
+| `kv_bits=4/8` | 4/8 | generic KV quant |
+| `compressed` | var | H2O + KVQuant |
+| QuaRot KV (`use_quarot`-family) | — | Hadamard rotation for KV quant (innovation slot) |
+
+## Adaptive / activation quant (`forge/quant/adaptive_quant.py`)
+
+`use_adamx` — AdaMX adaptive microscaling (removes 83% MXFP4 loss);
+`use_sharq` — sparse-dense FP4 activation quant (2.2–2.4×);
+`use_mosaic_quant` — MosaicQuant inlier/outlier disaggregation 4-bit.
+
+## Pre-quantized loading
+
+- BitNet int8 path (`_bitnet_prequant` metadata) — direct int8 load,
+  ~6 GB vs ~17 GB peak RAM.
+- Pipelined loader 0-dim fix: scalar `qscale` tensors crash
+  `view(uint8)` — `reshape(-1)` first (load fell back 4.9 s → now 0.8 s).
+- `fastsafetensors` broken on this Windows box (missing cudart/DirectStorage
+  DLLs) — `load_safetensors_pipelined` is the fast path.
+- INT8 sparse rows stay original-basis under `--rotate` so `in_f`
+  recovery is unchanged.
+
+## sft_train gotchas
+
+- `--no-bitnet-everywhere` required for ported models (ternary default is
+  lossy on foreign weights).
+- `--tokenize-workers 0` on Windows.
+- LoftQ/QA-LoRA init is queued: adapters absorbing quant error so
+  int4+LoRA ≈ fp16+LoRA.
