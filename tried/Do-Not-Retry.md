@@ -1,0 +1,47 @@
+# Do-Not-Retry Shortlist + Open Items
+
+The actionable page for future agents. Each item has a measured reason.
+Back to [Tried Inventory](../Tried-Inventory).
+
+## Do not retry
+
+| # | Technique | Measured reason |
+|---|---|---|
+| 1 | Untrained recurrent-depth looping | NLL 2.99→5.82 @8 iters (EXP-1 `exp_loop`) |
+| 2 | Diffusion drafts on frozen small models | accept 3–8% (`exp_diffdraft`) |
+| 3 | Python-level head gating / early exit | 57–72 vs 86 tok/s — overhead > savings (`exp_dynscale`) |
+| 4 | Fuzzy fast-weight memory for fact recall | ~2.0n vs ngram ~4.3; GDN2-only 0.00 |
+| 5 | Post-hoc ternarization; sub-2-bit PTQ without QAT | TernaryPTQ PPL 284K, BTC-LLM 8M–45M (R48) |
+| 6 | Attention-optimized PTQ on SSM blocks | BitNet-PTQ on Mamba → PPL ~13M (R40) |
+| 7 | specbound on conv/attn hybrids | 8× slower AND diverges on LFM3 (R60-5) |
+| 8 | suffix_draft on Spark | +inf clamp, 21.8 vs 62–76 tok/s |
+| 9 | Weight-space lossless compression >~1.3× | bf16 byte entropy 6.29/8; near-full-rank |
+| 10 | Mixed-corpus FluxLM without domain lanes | measured regression (EXP-6) |
+| 11 | learn=True serving for flux | self-poisoning |
+| 12 | Empty-HF-snapshot tolerance | silent random weights — engine should refuse |
+
+## Open / revisit conditions
+
+- **Rocinante parity** → layerwise hidden-state bisect
+  (`.devin/parity_1tok.py`)
+- **Flux spec decode** → retry when decode >10ms/tok or device-side
+  drafting exists
+- **NDP attention** → retrieve-subset + NDP on selected pages only
+- **gv channel** → needs semantic variant classes or self-limiting
+  Hedge weight
+- **Consolidation on packed `_fq` ckpts** → post_ce>pre_ce instability
+  uninvestigated
+- **Double-engine OOM** on low-VRAM hotswap → confirmed open bug
+- **Packing doesn't reset conv/SSM at doc boundaries** → cross-doc leak
+- **Post-SFT long-context "attention amnesia"** → probe predicts hybrid
+  NIAH ~58% degradation; QK-Restore recipe on file
+- **batched|snapkv 21.6 tok/s** anomaly → unexplained
+- **Hedge mixture collapse at corpus scale** → diagnosed (h0 0.972/o3
+  0.982 recitation), unresolved
+
+## Researched but not built (📋)
+
+EAGLE-3 draft-head training · NVFP4 SM120 patched kernels ·
+DuoAttention per-head KV budget · R-CLA key · ROSA channel · REAP
+(needs a trained MoE first) · WINA gating · LIFT sparse-FT · PLE ·
+MoVA key · DSA indexer · zc-RMSNorm flags
