@@ -42,3 +42,12 @@ better than DPO (frozen ref ~6 GB).
   diagnosed.
 - **L2 LoRA consolidation** — replay + selected LRs retain facts;
   control-set drift is a concern.
+- **sft1 fused-QKV dead-adapter collapse (2026-11-05, `56e0437`/`d003e24`)** —
+  LoRA on `q/k/v_proj` attached to modules the fused `qkv_proj` forward
+  never calls → `lora_B` stayed zero; BitNet-everywhere made the live
+  adapters learn *ternary-error compensation*; boundary-blind packing
+  held loss ~10. Merged model emitted fence/tool-call soup (0% valid).
+  Fix: target `qkv_proj` (delta applied pre-split, merge mirrors back),
+  `--no-bitnet-everywhere` for SFT on fp models, `--no-pack-sequences`.
+  sft2 with the fixed recipe: loss 1.04 at step 1, clean fenced output,
+  50% valid with code in all 12 proposer outputs.
