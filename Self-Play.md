@@ -121,6 +121,24 @@ code-forward — the reflection-heavy mix is the prime suspect; sft6
 corpus should rebalance toward verified code rows (bigger external
 supply) and track attempt-rate, not binary pass@k (ceiling-bound).
 
+**sft6 round + abstention root cause (2026-11-08)**: 520-row
+code-heavier corpus (112 new sft3-solved opc_sft2_c rows — best yield
+yet, 72 goldilocks + 3 easy of 589 tasks — + 200 ReflectEvo slice-C +
+208 v2 replay) → sft5→sft6, early-stopped @101/175 (bestval step26
+val .4941, final .5042). `sft6_fq` + `sft6.bestval_merged_fq` packed
+(bestval adapter merged into sft5 base first, then packed). On-manifold:
+sft6_fq **5/60 pass@4 — best solve count yet — but only 25/240 rollouts
+yield runnable code** (24% precision); bestval arm 1/60, 45 runnable.
+Extraction decline continues (102→83→53→25) while solve precision rose
+~4×. Raw-output peek pins the mechanism: **empty-fence abstention** —
+the model emits ` ```python ` then an empty body on hard prompts, a
+learned give-up pattern traced to the corpus itself: v5 fenced-code
+bodies median 228ch vs v2's 770ch, 32% are <60-char stubs. Short repair
+rows + short external solutions taught stub/abstain responses. sft7:
+complete-function floor on corpus rows, cut/reformat reflection rows
+that end in stubs, replay long v2-style solutions; lineage continues
+from sft6_fq (higher solve precision), not bestval.
+
 ## Sandbox
 
 All model-generated code routes through `research/persistent_executor.py`
