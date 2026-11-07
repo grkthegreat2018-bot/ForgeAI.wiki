@@ -20,7 +20,8 @@
 ## Queued / in-flight (`docs/EVOLVE_ROADMAP.md`)
 
 **Steal-first remainder**: randomized bench inputs (reward-hack armor) ·
-API-teacher ensemble proposals via `forge/distillation` free tiers ·
+API-teacher ensemble proposals over the `forge/distillation` free-tier
+pool (single-endpoint `api` proposer shipped — see [[Evolution-RSI]]) ·
 code-fragment archive.
 
 **Quant/proposer path**: GemLite+HQQ proposer (research's winner for

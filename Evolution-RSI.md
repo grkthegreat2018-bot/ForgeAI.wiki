@@ -17,7 +17,7 @@ cross-domain param priors). Non-code domains exist: `cev_math_solver`
 
 OpenEvolve-style **program** evolution. `Target` files declare
 `SEED_CODE`/`REQUIRED`/`test(ns)`/`bench(ns)`/`METRIC`/`GOAL`. Proposers
-(`mut`/`mix`/`llm`/`basin`/`none`) emit candidates → free gates → isolated
+(`mut`/`mix`/`llm`/`basin`/`api`/`none`) emit candidates → free gates → isolated
 eval (`_candidate_eval.py` subprocess or persistent `EvalPool` workers)
 → replicated verify → promote on verified win only.
 
@@ -30,9 +30,23 @@ Semantic Scholar → tavily/exa fallback; `jina_fetch` → trafilatura).
 (serial debug). `LLMProposer.release_engines()` frees VRAM between
 evolve/hone; `safety_margin_gb=3` keeps the compositor alive.
 
+**API proposer (`--proposer api`, `APIProposer`)**: remote teacher over
+any OpenAI-compatible chat endpoint (`api_url` / `FORGE_API_PROPOSER_URL`,
+default `api.deepseek.com`, model `deepseek-flash`, key from
+`api_key_env`/`DEEPSEEK_API_KEY` or `.env`). Zero VRAM — the GPU stays
+free for training/eval between bursts. Reasoning teachers emit a
+`reasoning_content` channel wrapped in `<think>` and traced to
+`results/api_proposer_traces.jsonl` — a free reasoning-distillation
+corpus. `api_workers` parallel requests, transport via `curl.exe`.
+
 **Auto-targets**: `auto_targets.py` — `@self_improve` harvester →
 `targets/auto_*.py` specs from live production source; 12 functions
 annotated, merged into `rsi_evolve` by default.
+
+**LLM-generated targets**: `scripts/gen_llm_targets.py` →
+`targets/llm_*.py` (111 specs — attention scores, RoPE, quant packing,
+string/geometry kernels; `TAGS=['llm-generated']`). Grew the target pool
+26→137 (34.3% of generations valid — see [[Tried-Inventory]]).
 
 **Steal-first features** (shipped): FunSearch k=2 parents, STaR repair
 regen, engine_tools web fallback, hint bandit (`_HINTS` Beta arms →
@@ -85,7 +99,8 @@ Scoring now has diversity/compat/stability/smoothing penalties.
 
 ## Queued work (roadmap)
 
-Randomized bench inputs (reward-hack armor) · API-teacher ensemble
-proposals via `forge/distillation` free tiers · GemLite+HQQ proposer path
+Randomized bench inputs (reward-hack armor) · API-teacher **ensemble**
+proposals (single-endpoint `api` proposer shipped; ensemble over the
+`forge/distillation` free-tier pool remains) · GemLite+HQQ proposer path
 · `sft_train --distill` implementation · LoftQ/QA-LoRA init · expanded
 auto-target coverage · AWQ/GPTQ-style `prequant_forge_quant` quality.

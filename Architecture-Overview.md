@@ -41,7 +41,7 @@
 | `forge/self_play/` | `infinite_loop.py` (unified loop), `infinite_curriculum.py`, `grpo_trainer.py`, `self_play_sandbox.py`, `discovery/` |
 | `forge/evolution/` | `engine.py`, `code_evolve.py`, `eval_pool.py`, `mutator.py`, `database.py`, `scout.py`, `domains/`, `targets/`, `auto_targets.py`, `research.py`, `loras*/` registries |
 | `forge/evaluation/` | `external_eval.py` (ARC/HellaSwag/MMLU/GSM8K), `goal_scorer.py`, `ckpt_tester.py`, `goal_tasks.py` |
-| `forge/distillation/` | free-tier teacher clients (Groq/NIM/OpenRouter), `agentic_distill.py` |
+| `forge/distillation/` | `distill_client.py` 28-model `MODEL_POOL` across 11 free-tier providers (Groq, NVIDIA NIM, Cloudflare, HuggingFace, OpenRouter, SiliconFlow, z.ai, Mistral, DeepSeek, Cerebras, SambaNova; NVIDIA-own models license-banned) + `agentic_distill.py` |
 | `forge/runtime/` | `cuda_graph.py`, `vram_manager.py`, `forward_cache.py`, `self_model.py`, `task_logger.py` |
 | `forge/aux_models.py` | manifest-driven small task nets (MLP / confined module import) |
 | `research/` | legacy root still holding live modules: `paths.py`, tokenizer cache, `persistent_executor.py` (THE sandbox), `merge_models.py`, `vision/`, port scripts, checkpoints |
