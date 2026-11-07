@@ -139,6 +139,22 @@ complete-function floor on corpus rows, cut/reformat reflection rows
 that end in stubs, replay long v2-style solutions; lineage continues
 from sft6_fq (higher solve precision), not bestval.
 
+**sft7 negative result + sft8 re-base fix (2026-11-08)**: sft7 tested
+the corpus hypothesis — pure-code corpus (0 reflection, all rows
+stub-cleaned; stored selfgen rows now truncated after the verified
+fence by `clean_for_store`) chained sft6→sft7: extraction still
+collapsed (1/60, 32 runnable). The decline is **cumulative weight
+drift across chained LoRA rounds**, not corpus composition — matching
+the ReST-EM literature (M-step must restart from base each round).
+Two repairs verified: 0.5·sft3+0.5·sft6 weight soup recovered 53
+runnable (partial); the canonical re-base — one round from the base
+checkpoint on the union of all verified data (290 external rows + 209
+v2 replay, 0 reflection, val .4482, `sft8_fq`) — restored extraction
+to **101/240, the sft3 peak**, at 2/60 pass@4 (noise-equal). Rule for
+future rounds: retrain from base on the union corpus; never chain
+sftN→sftN+1. Open gap: solve precision (~3%) — next lever is a bigger
+verified union per round.
+
 ## Sandbox
 
 All model-generated code routes through `research/persistent_executor.py`
