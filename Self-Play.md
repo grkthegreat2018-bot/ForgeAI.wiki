@@ -110,6 +110,17 @@ verified DBs remain the task supply (opc-sft2 pool ~118k rows,
 a tail-lucky single-draw estimate — re-solve at k=4 is much lower;
 evals now log per-attempt + per-assert accuracy (dense signal).
 
+**sft5 round (2026-11-08)**: 1169-row corpus (43 new sft4-solved
+external rows + 600 fresh ReflectEvo + 526 replay) → 275 steps,
+val .5629→.5297, `sft5_fq` packed. Solves still noise-flat (held-out
+0/117 both; on-manifold sft4 3/60 vs sft5 1/60) but the LEADING
+metric moved the wrong way: runnable-code extraction per rollout =
+102 (sft3) → 83 (sft4) → 53 (sft5; bestval arm identical — not a
+late-drift artifact). Each SFT round so far makes the model less
+code-forward — the reflection-heavy mix is the prime suspect; sft6
+corpus should rebalance toward verified code rows (bigger external
+supply) and track attempt-rate, not binary pass@k (ceiling-bound).
+
 ## Sandbox
 
 All model-generated code routes through `research/persistent_executor.py`
