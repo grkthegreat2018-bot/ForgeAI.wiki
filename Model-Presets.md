@@ -58,7 +58,7 @@ via `pos_t % W`). Verified by `test_swa_ring_kv.py`, `test_share_rope.py`,
 | LFM3 proposer | `research/checkpoints/lfm3_1p7b_cc` (+ `_fq`, `.distill60.safetensors`) |
 | Qwen MLA-MoE | `research/checkpoints/qwen25_coder_3b_mla_moe{,_fq,_honed}` |
 | Spark | `research/checkpoints/spark_x26_1p7b{,_fq}` |
-| Spark SFT lineage | `.sft2.safetensors` (+`_fq`) — corrected recipe, unseen-eval 10/10 vs base 4/10; `.sft3.safetensors` (+`_fq` 1.59GB) — RFT round on verified self-samples, unseen-eval 10/10; `.sft4.safetensors` (+`_fq` 1.59GB) — selfgen external tasks + ReflectEvo repair pairs + val-monitored best-adapter capture, unseen-eval 16/16. sft1 artifacts are destructive noise (dead-qkv + BitNet-QAT postmortem) |
+| Spark SFT lineage | `.sft2.safetensors` (+`_fq`) — corrected recipe, unseen-eval 10/10 vs base 4/10; `.sft3.safetensors` (+`_fq` 1.59GB) — RFT round on verified self-samples, unseen-eval 10/10; `.sft4.safetensors` (+`_fq` 1.59GB, `.bestval.safetensors` 76MB adapter) — selfgen external tasks + ReflectEvo repair pairs + val-monitored best-adapter capture, unseen-eval 16/16, held-out pass@4 0-1/117 ≈ sft3 (within noise, unfiltered slice is above 1.7B ceiling). sft1 artifacts are destructive noise (dead-qkv + BitNet-QAT postmortem) |
 | LoRA merged saves | `research/checkpoints/lora_merged/<registry>/` |
 
 ## Porting recipe (AGENTS.md directive A)

@@ -96,6 +96,20 @@ question+own-error-analysis→corrected-CoT (raw `reason_prompt[1]`
 unusable — its history leaks the solved trajectory). All of it trained
 into sft4: 646-row `spark_sft_v3.jsonl`, val 0.694→0.649 monotone.
 
+**sft4 evaluation (2026-11-08)**: format-validity saturated (16/16
+unseen incl. repair prompts) — execution correctness is the real
+metric now. Held-out pass@4/temp0.8 on 117 GT-verified opc-sft2 tasks:
+sft3 1/117, sft4 0/117 — indistinguishable (the unfiltered slice is
+above the 1.7B ceiling). On-manifold check (60 known-solvable corpus
+tasks): 3/60 vs 3/60 — no regression, no gain measurable at k=4;
+per-attempt pass ~5-6% either way. Stage-2 retest (model-authored
+task proposals on sft4, two few-shot formats): **0/56 valid — still
+a dead end at 1.7B**; outputs collapse to empty fences. External
+verified DBs remain the task supply (opc-sft2 pool ~118k rows,
+~660 consumed). Evaluation caveat learned: kept-task `solve_rate` is
+a tail-lucky single-draw estimate — re-solve at k=4 is much lower;
+evals now log per-attempt + per-assert accuracy (dense signal).
+
 ## Sandbox
 
 All model-generated code routes through `research/persistent_executor.py`
