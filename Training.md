@@ -51,6 +51,21 @@ python -m forge.training.runners.sft_train --data <jsonl> \
 - `save_training_checkpoint` meta records `tokenizer_path` →
   `from_checkpoint` `_tokenizer_from_meta` reads it (bare `.safetensors`
   otherwise silently got the canonical 65536-vocab tokenizer)
+- `_resolve_tokenizer_source` (2026-11-07): `--tokenizer` -> ckpt dir ->
+  bare-file `.meta.json` `tokenizer_path` -> canonical default; vocab
+  guard = hard error when tokenizer vocab > model vocab (spark sft3
+  mis-tokenized every row via the default fallback: loss ~10 vs CE 0.64)
+- Loader dedup keys on prompt+response — RFT k-variants survive
+  (prompt-only dedup had dropped 259 to 50 proposer rows)
+- Periodic step saves under manual LoRA are adapter/qscale-only by
+  default (`--full-step-saves` opts out): ~7x less SMR I/O per save and
+  no full-weight CPU copy (the RAM-spike kill moment). Resume detects
+  `lora_only` in the sidecar and re-injects adapters onto
+  `base_checkpoint`
+- `torch.compile` call fixed for torch 2.11 (no `cache_dir` kwarg ->
+  `TORCHINDUCTOR_CACHE_DIR`; default mode, not reduce-overhead)
+- Anti-overfit recipe: fresh selfgen data each round +
+  `--val-every 25 --early-stop-patience 3` (held-out 5% split)
 - training-gated embed bounds check in `llm.py`
 
 **Status fan-out**: `write_status_json` → wandb (`FORGE_WANDB=1`) /

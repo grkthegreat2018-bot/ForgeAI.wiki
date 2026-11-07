@@ -58,6 +58,29 @@ multi-turn conversations + reward for SFT/RL).
 resolution 20% + script quality 20% + trajectory quality 20%; distill
 every 12 epochs else finetune; promote/archive on quality+skill+compute.
 
+## Codebase-grounded selfgen RFT (2026-11-07)
+
+`scripts/gen_sft3_data.py --mode selfgen` — anti-fixed-pool-overfitting
+task supply. Tasks are REAL functions harvested from ForgeAI production
+code (`forge/`/`scripts/`/`research/`, GUI excluded): AST eligibility
+(top-level, public, 3-45 lines, <=4 params, stdlib+builtins free names,
+deterministic) + type-annotation-fuzzed inputs + per-input-isolated
+sandbox ground truth (>=2 valid inputs, >=2 distinct outputs) + solver
+rollouts execution-matched on the reference-valid subset + Goldilocks
+keep (`0 < solve_rate < 1`: always-solved = no signal, never-solved =
+broken) + 8-gram novelty gate + source-hash dedup + resume markers.
+Undocumented functions get a describe-first pass (model describes
+existing code); unannotated params get name-heuristic types.
+
+Measured dead end: model-AUTHORED task proposals (from-scratch and
+seed-variation) = 0/10 + 0/4 valid on the 1.7B — the model solves well,
+it does not invent well. Staged plan: (1) this codebase batch -> (2)
+retry model-authored prompts after variety training -> (3) external DBs
+(shortlist + licenses in AGENTS.md "Spark selfgen staged plan":
+opc-sft-stage2/KodCode -> OpenCodeReasoning -> ReflectionEvo ->
+MixChain/TokenSkip; no public DB teaches self-goal-proposal — the AZR
+path remains the unique lever there).
+
 ## Sandbox
 
 All model-generated code routes through `research/persistent_executor.py`
