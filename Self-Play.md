@@ -81,6 +81,21 @@ opc-sft-stage2/KodCode -> OpenCodeReasoning -> ReflectionEvo ->
 MixChain/TokenSkip; no public DB teaches self-goal-proposal — the AZR
 path remains the unique lever there).
 
+External task supply is LIVE: `--external data/external/
+opc_sft2_tasks.json` (500 compiler-validated tasks from
+`OpenCoder-LLM/opc-sft-stage2 educational_instruct` — instruction +
+reference + literal asserts; the reference must pass its own asserts in
+the sandbox before a task is used). Full run: 392 fresh tasks → 48
+goldilocks + 3 easy → 75 verified rows (~12% goldilocks rate —
+educational exercises are genuinely hard for the 1.7B).
+`--keep-easy-prob` additionally admits 1 row from always-solved tasks —
+all-k-pass rows are the strongest-verified and still novel variety.
+ReflectEvo `D+` ships as two row types per source: `reflect_prompt`→
+`reflections` (honors the ≤100-word contract) and synthesized
+question+own-error-analysis→corrected-CoT (raw `reason_prompt[1]`
+unusable — its history leaks the solved trajectory). All of it trained
+into sft4: 646-row `spark_sft_v3.jsonl`, val 0.694→0.649 monotone.
+
 ## Sandbox
 
 All model-generated code routes through `research/persistent_executor.py`

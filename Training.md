@@ -65,8 +65,24 @@ python -m forge.training.runners.sft_train --data <jsonl> \
 - `torch.compile` call fixed for torch 2.11 (no `cache_dir` kwarg ->
   `TORCHINDUCTOR_CACHE_DIR`; default mode, not reduce-overhead)
 - Anti-overfit recipe: fresh selfgen data each round +
-  `--val-every 25 --early-stop-patience 3` (held-out 5% split)
+  `--val-every 25 --early-stop-patience 3` (held-out 5% split); each
+  val improvement snapshots the LoRA adapter to `<save>.bestval.
+  safetensors` (~76MB) so the best — not last — step is recoverable
 - training-gated embed bounds check in `llm.py`
+
+**Evolve eval-harness hardening (2026-11-07)**: secret-env scrub is now
+deny-wins at all three sites (`_candidate_eval`, `eval_pool`,
+`persistent_executor`) — a secret-regex match survives only via the
+exact-match `TOKENIZERS_PARALLELISM` exception; the old prefix
+allowlist leaked `FORGE_API_KEY`/`NVIDIA_API_KEY`/`NODE_AUTH_TOKEN`/
+`CARGO_REGISTRY_TOKEN`/`OS_PASSWORD`. The subprocess evaluator emits a
+per-eval `_nonce` inside `__RESULT__` and exits via `os._exit` so
+candidate `atexit` forgeries never run; `code_evolve._eval` validates
+the nonce and fails closed. Promotion replication never uses the eval
+pool (in-process results are forgeable) — the pool is a first-pass
+filter only. Bench/test inputs in all 131 evolve targets are
+fresh-seeded per eval (`SystemRandom`) — fixed seeds let candidates
+specialize to known inputs.
 
 **Status fan-out**: `write_status_json` → wandb (`FORGE_WANDB=1`) /
 tensorboard (`FORGE_TB_DIR=`), env-gated, every runner (A9).
