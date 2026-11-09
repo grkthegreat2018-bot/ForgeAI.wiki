@@ -154,3 +154,23 @@ clipping, ACR monitoring, extensions SC-GRPO/OM-GRPO/GVPO, continuous
 
 `forge/training/crash_recovery.py` â€” RLock (signal-handler deadlock fix),
 weights_only fallbacks warn loudly, optional zstd snapshots.
+
+## R71: LoRA-ES — forward-only zeroth-order adapter training
+
+`forge/training/lora_es.py` trains LoRA A/B (or any param subset) with
+antithetic evolution strategies — loss evaluations only, never backward.
+Memory ˜ inference (weights + one batch of logits) instead of full SFT:
+a 2B model fine-tunes in ~5 GB.
+
+Modes (`perturb_mode`): `full` (MeZO-style), `block` (block-coordinate —
+each direction perturbs a random subset of tensors), `fisher` (per-param
+eps scale from `merge_models.fisher_diag` — steers budget away from
+base-critical weights; B3xB4 cross-lane).
+
+`attach_lora(model, rank, name_filter)` wraps nn.Linear with
+LowRankBypass (`y = Wx + s*xA^T B^T`). Driver: `scripts/lora_es_train.py`
+(--measure-vram prints ES peak vs one backprop step).
+
+Honest limit: ZO gradient cos ~ sqrt(n_dirs/dim) — measured 0.117 @ 32
+dirs on d=2048. Needs many directions or small adapters; best for
+adapter-scale updates, not full pretrain.

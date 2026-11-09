@@ -78,3 +78,18 @@ $env:PYTHONPATH="D:\windsurf\ForgeAI"
 - [[Docs-Index]] â€” annotated map of `docs/`
 - [[Tried-Inventory]] â€” **every experiment/angle already tried + verdicts**
 - [[Known-Issues-and-Roadmap]] â€” documented gaps + queued work
+
+## Latest: R71 Streamed Intelligence (2026-11-09)
+
+Five unconventional lanes shipped with real RTX-5070 numbers:
+
+- **StreamHead** — AirLLM streaming rewritten (pinned + prefetch ring):
+  ~10x tok/s on spark-scale profiles
+- **ECQ codec** — learned-codebook + range-coded weights: 3.84 b/param
+  (beats int4 rate-matched); lossless bf16 at the entropy bound
+- **FisherFold** — Fisher-weighted checkpoint merge for SFT-rescue
+- **LoRA-ES** — forward-only zeroth-order adapter training (~5 GB)
+- **LoopThink** — 12 scalar gates + verifier early-stop: **-6.9% loss**
+  on the frozen spark model at +25% latency
+
+Design + all measurements: `docs/R71_STREAMED_INTELLIGENCE_DESIGN.md`

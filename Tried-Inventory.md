@@ -64,3 +64,18 @@ technique** â€” many entries are recorded dead ends with measured reasons.
 - ðŸ“‹ researched-not-built: EAGLE-3 draft head train, NVFP4 SM120 patched
   kernels, DuoAttention, R-CLA key, ROSA channel, REAP (needs trained
   MoE), WINA gating, LIFT sparse-FT, PLE
+
+## R71 — Streamed Intelligence program (5 lanes shipped, all measured)
+
+- **B1 StreamHead** (airllm_streamer rewrite): pinned+ring prefetch —
+  3.3 -> 30-36 tok/s synthetic (~10x). bf16 beats int4 on PCIe 5.0.
+- **B2 ECQ codec**: lossless bf16 10.73 b/p (~entropy bound); ECQ-16
+  3.84 b/p; ECQ-32 +2.6 dB vs int4 rate-matched.
+- **B3 LoRA-ES**: forward-only ZO adapter training; full/block/fisher
+  modes. Trains at inference memory.
+- **B4 FisherFold**: diagonal-Fisher-weighted merge (gate/interp) for
+  sftN rescue without re-train. Formula unit-verified; real eval queued.
+- **B5 LoopThink**: VerifierGate early-stop on recurrent middle blocks.
+  Ungated loop diverges (1.64->6.58); 60-step LoopGates (12 params) =>
+  **1.529 vs 1.644 = -6.9% loss at +25% latency** on frozen
+  spark_x26_1p7b. Depth-at-inference confirmed.

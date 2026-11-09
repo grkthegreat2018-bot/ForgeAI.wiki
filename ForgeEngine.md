@@ -112,3 +112,21 @@ loops (use `threading.Lock` + `_task_lock_pool`) · unknown strategy names
 raise (never substitute `standard`) · spec-KV rollback = snapshot+repair
 via `_spec_snapshot`/`_spec_truncate`/`_spec_repair` (new spec strategies
 reuse them) · no half-dead `use_*` flags — wire it or refuse it.
+
+## R71 StreamHead: AirLLM streaming overhaul (measured ~10x)
+
+`forge/engine/airllm_streamer.py` was rewritten around the measured root
+cause: the old path copied EVERY layer CPU->GPU per generated token through
+pageable memory (13.3 GB/s on this box) plus a full GPU->CPU writeback and
+`empty_cache` per token � ~3.3 tok/s on a spark-scale profile.
+
+New design: pinned-CPU shard cache + 3-deep ring of suffix-keyed GPU
+weight slots + dedicated CUDA stream prefetching layer i+3 during compute
+of layer i. Measured **30-36 tok/s vs 3.3 legacy (~10x)** on a 28x50MB
+synthetic under GPU contention; VRAM bound unit-tested (GPU holds ~3
+slots, not the model).
+
+- `FORGE_AIRLLM_INT4=1`: optional g32-int4 staged shards + fused GPU
+  dequant. On this PCIe 5.0 box bf16 still wins (dequant 1.7 ms/layer >
+  0.7 ms saved) � int4 is for slower buses or RAM-bound fits.
+- `FORGE_AIRLLM_LEGACY=1`: old synchronous path for A/B.
