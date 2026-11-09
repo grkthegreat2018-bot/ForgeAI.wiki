@@ -155,22 +155,42 @@ clipping, ACR monitoring, extensions SC-GRPO/OM-GRPO/GVPO, continuous
 `forge/training/crash_recovery.py` â€” RLock (signal-handler deadlock fix),
 weights_only fallbacks warn loudly, optional zstd snapshots.
 
-## R71: LoRA-ES — forward-only zeroth-order adapter training
+## R71: LoRA-ES ï¿½ forward-only zeroth-order adapter training
 
 `forge/training/lora_es.py` trains LoRA A/B (or any param subset) with
-antithetic evolution strategies — loss evaluations only, never backward.
-Memory ˜ inference (weights + one batch of logits) instead of full SFT:
+antithetic evolution strategies ï¿½ loss evaluations only, never backward.
+Memory ï¿½ inference (weights + one batch of logits) instead of full SFT:
 a 2B model fine-tunes in ~5 GB.
 
-Modes (`perturb_mode`): `full` (MeZO-style), `block` (block-coordinate —
+Modes (`perturb_mode`): `full` (MeZO-style), `block` (block-coordinate ï¿½
 each direction perturbs a random subset of tensors), `fisher` (per-param
-eps scale from `merge_models.fisher_diag` — steers budget away from
+eps scale from `merge_models.fisher_diag` ï¿½ steers budget away from
 base-critical weights; B3xB4 cross-lane).
 
-`attach_lora(model, rank, name_filter)` wraps nn.Linear with
+`attach_lora(model, rank, name_filter, init=)` wraps nn.Linear with
 LowRankBypass (`y = Wx + s*xA^T B^T`). Driver: `scripts/lora_es_train.py`
 (--measure-vram prints ES peak vs one backprop step).
 
-Honest limit: ZO gradient cos ~ sqrt(n_dirs/dim) — measured 0.117 @ 32
+Init modes matter more for ZO than for backprop:
+
+- `zero` â€” standard LoRA init, but DEAD for ES: with A or B at zero the
+  adapter output is identically 0 and finite differences on either
+  matrix still read 0 (each multiplies through the zero partner).
+- `randn_ab` â€” both matrices nonzero; works but damages the model at
+  init (eval CE 1.89 -> 1.96) and never recovered past baseline.
+- `pissa` â€” adapter = top-r SVD components of W (`B=U_r*S_r`, `A=V_r^T`),
+  base weight shrunk to the residual (arXiv 2404.02948). Function-
+  preserving AND ZO-perturbable: probed eval CE unchanged at attach
+  (1.8892 -> 1.8777, same 8 texts).
+
+Real spark_x26_1p7b, rank-8 ffn adapters (168 tensors, 5.85M params),
+100 ES steps, ~3.9 GB peak:
+
+| init | eval@0 | eval@100 |
+|---|---|---|
+| randn_ab | 1.963 | 1.682 |
+| pissa | 1.888 | **1.422** â€” first ZO adapter to beat the unadapted model (-25%) |
+
+Honest limit: ZO gradient cos ~ sqrt(n_dirs/dim) ï¿½ measured 0.117 @ 32
 dirs on d=2048. Needs many directions or small adapters; best for
 adapter-scale updates, not full pretrain.

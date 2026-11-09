@@ -8,7 +8,23 @@
 | `run_external_eval.py` | script wrapper; `--compare` = regression gate vs `results/external_eval_v2.json` baseline | working |
 | `goal_scorer.py` | multi-dim: minimalism, efficiency, diversity, consistency, confidence | working |
 | `ckpt_tester.py` / `goal_tasks.py` | checkpoint eval harness + task set | working |
-| `scripts/eval_runnable_tasks.py` | 240-task runnable eval: `opc_sft2_tasks.json` — generate fn per task, exec arg/expected tests in a separate process | working |
+| `scripts/eval_runnable_tasks.py` | 240-task runnable eval: `opc_sft2_tasks.json` — generate fn per task, exec arg/expected tests in a separate process; `--samples N --temp T` for unbiased pass@k | working |
+
+### Runnable-eval methodology notes
+
+- **Unbiased pass@k** (Chen et al., HumanEval): `pass@k = 1 - C(n-c,k)/C(n,k)`
+  over n samples with c passes. The naive `1-(1-p̂)^k` is biased at small n.
+  Sample 0 is greedy (deterministic anchor); samples 1..n-1 draw at
+  `--temp` (default 0.8, top_p 0.95).
+- **Format-vs-solve decomposition**: the judge reports `fn_emitted`
+  (did the output contain a callable def) separately from `pass|fn`
+  (correctness given emission). On base spark, 139/240 failures were
+  `no_fn` — a format/prompt-following failure class, not an algorithmic
+  one. Conflating them understates capability.
+- Verdicts: `pass`, `wrong_answer`, `runtime_error`, `compile_error`,
+  `name_missing`, `no_fn`, `GENFAIL`.
+- 240-task single-sample results: base 12.9%, sft9_fq 2.1%, sft9_ff
+  12.5%, sft6_fq 0%, **sft6_ff 16.2%** (FisherFold functional proof).
 | `test_model_compare.py`, `reasoning_benchmarks.py`, `livecodebench_eval.py`, `prompt_tests*.py` | old compare/ARC-AGI-2/LCB suites | removed — coverage moved to goal tasks |
 
 Baseline external eval (ForgeLM V2 bf16, audit 2026-10-31):
