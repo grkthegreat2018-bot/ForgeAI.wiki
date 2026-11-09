@@ -130,3 +130,21 @@ slots, not the model).
   dequant. On this PCIe 5.0 box bf16 still wins (dequant 1.7 ms/layer >
   0.7 ms saved) — int4 is for slower buses or RAM-bound fits.
 - `FORGE_AIRLLM_LEGACY=1`: old synchronous path for A/B.
+
+## R71 follow-ups on StreamHead (real-checkpoint verification)
+
+End-to-end on `spark_x26_1p7b` (4.3GB bf16): streamed logits are
+**bit-exact** vs the resident path over all 28 layers and all decode
+steps; `scripts/smoke_streamhead.py` reports `match: True`. Three real
+bugs found + fixed: lexicographic shard sort (`shard_10` < `shard_2`
+scrambled layers — now numeric), standard-path leakage
+(prefix-cache/CacheBlend/`_finish_to_stop` decoding on stale ring-slot
+aliases — streaming now dispatches first), and sampling parity
+(streamer hardcoded top_k=0/rep=1.0 and missed the prompt in the rep
+window — params now pass through). Codec/cache primitives split to
+`forge/engine/airllm_ring.py`.
+
+Honest caveat: on this 12GB box streamed is ~2x SLOWER than resident on
+a 4.3GB model — streaming pays only when the model does not fit in
+VRAM. `scripts/make_xp_shards.py` splits any forge checkpoint into
+resident + per-layer `xp_shards/`.

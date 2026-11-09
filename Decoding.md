@@ -73,3 +73,32 @@ seed, loop_detect`.
 build vs compile), `block_fusion.py`, `compile_autotune.py`, `foundry.py`
 (template graph, 10Ã— startup). Legacy `acceleration="cuda_graph"` was
 silently wrong â†’ retired to BreakableCudaGraph.
+
+## Lookahead decode (FORGE_LOOKAHEAD) — R71/B6
+
+`forge/engine/lookahead_decode.py`: training-free parallel decode —
+find the most recent w-gram in the context, draft its continuation, and
+verify all draft positions in ONE batched forward (memory-bound cost ~
+one token). Longest verified prefix is kept; the correction token falls
+out of the verify logits for free. Lossless by construction: acceptance
+is penalized-argmax equality, so output equals standard greedy token for
+token (rep-penalty window is generated-only last-64, eos-append-then-
+stop, degenerate guard x8/<40%-unique-in-20 — all mirror decoding.py).
+
+Enable: `FORGE_LOOKAHEAD=k[,w]` (default k=8 draft tokens, w=3-gram).
+Greedy only (temperature==0, no stop strings); `airllm_streaming` takes
+precedence when both could apply. Adaptive cooldown/backoff caps the
+loss on non-repetitive text.
+
+Measured on spark_x26_1p7b (RTX 5070, bf16, 96-token gen vs
+StandardDecoding):
+
+| prompt type | speedup | match |
+|---|---|---|
+| code (reverse_words, quicksort) | 2.2-2.4x | exact |
+| technical explanation (hash map, TCP/UDP) | 0.85-1.0x | exact |
+| short answers hitting degenerate guard | ~1.0x | exact |
+
+Caveat: batched verify can flip a bf16 near-tie vs single-token
+forwards (same caveat as any speculative scheme) — only observed at
+degenerate-output tails where both paths are already garbage.
