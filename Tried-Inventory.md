@@ -65,17 +65,33 @@ technique** — many entries are recorded dead ends with measured reasons.
   kernels, DuoAttention, R-CLA key, ROSA channel, REAP (needs trained
   MoE), WINA gating, LIFT sparse-FT, PLE
 
-## R71 � Streamed Intelligence program (5 lanes shipped, all measured)
+## R71 � Streamed Intelligence program (5 lanes shipped, all measured)
 
-- **B1 StreamHead** (airllm_streamer rewrite): pinned+ring prefetch �
+- **B1 StreamHead** (airllm_streamer rewrite): pinned+ring prefetch �
   3.3 -> 30-36 tok/s synthetic (~10x). bf16 beats int4 on PCIe 5.0.
 - **B2 ECQ codec**: lossless bf16 10.73 b/p (~entropy bound); ECQ-16
   3.84 b/p; ECQ-32 +2.6 dB vs int4 rate-matched.
 - **B3 LoRA-ES**: forward-only ZO adapter training; full/block/fisher
   modes. Trains at inference memory.
 - **B4 FisherFold**: diagonal-Fisher-weighted merge (gate/interp) for
-  sftN rescue without re-train. Formula unit-verified; real eval queued.
+  sftN rescue without re-train. Verified both directions on real ckpts —
+  bad donor (sft6) → damage fully reverted; good donor (sft9) → α dial
+  keeps 36→74% of skill. **240-task runnable eval**: sft6_fq 0/240 →
+  sft6_fisherfold **39/240 (16.2%) beats base 12.9%** — rescue merge
+  extracted algorithmic skill (max_subarray, fibonacci, prime_factors)
+  from a 0%-pass donor. Also surfaced: sft9_fq 5/240 — runnable-task
+  collapse CE didn't show; fisherfold recovered it to 12.5%.
 - **B5 LoopThink**: VerifierGate early-stop on recurrent middle blocks.
   Ungated loop diverges (1.64->6.58); 60-step LoopGates (12 params) =>
   **1.529 vs 1.644 = -6.9% loss at +25% latency** on frozen
-  spark_x26_1p7b. Depth-at-inference confirmed.
+  spark_x26_1p7b. Holdout-verified: -5.5..-8.1% on unseen texts,
+  cross-domain -2.6%. Wired live via FORGE_LOOPTHINK=k,max,g[,thr],
+  gates.pt. Depth-at-inference confirmed.
+- **B6 Lookahead** (FORGE_LOOKAHEAD): n-gram draft + batched verify,
+  exact std parity (rep-window gen-only-last-64, eos-append, degen
+  guard). 2.2-2.4x code, ~0.85-1.0x text. Note: mechanism = the
+  existing `ngram_speculative` strategy hardened to exact parity +
+  adaptive cooldown — not a new capability, a correct one.
+- **KV-ECQ probe**: real spark KV entropy lo 3.97 + hi 1.38 bits →
+  ~3.0x lossless ceiling (57.3KB→19.2KB per token). Parked: needs a
+  GPU-side entropy coder; kvtc-style lossy needed beyond 3x.

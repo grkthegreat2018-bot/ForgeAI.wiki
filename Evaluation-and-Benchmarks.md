@@ -8,6 +8,7 @@
 | `run_external_eval.py` | script wrapper; `--compare` = regression gate vs `results/external_eval_v2.json` baseline | working |
 | `goal_scorer.py` | multi-dim: minimalism, efficiency, diversity, consistency, confidence | working |
 | `ckpt_tester.py` / `goal_tasks.py` | checkpoint eval harness + task set | working |
+| `scripts/eval_runnable_tasks.py` | 240-task runnable eval: `opc_sft2_tasks.json` — generate fn per task, exec arg/expected tests in a separate process | working |
 | `test_model_compare.py`, `reasoning_benchmarks.py`, `livecodebench_eval.py`, `prompt_tests*.py` | old compare/ARC-AGI-2/LCB suites | removed — coverage moved to goal tasks |
 
 Baseline external eval (ForgeLM V2 bf16, audit 2026-10-31):
