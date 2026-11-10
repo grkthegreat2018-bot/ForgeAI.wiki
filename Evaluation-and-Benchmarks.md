@@ -21,8 +21,16 @@
   (correctness given emission). On base spark, 139/240 failures were
   `no_fn` — a format/prompt-following failure class, not an algorithmic
   one. Conflating them understates capability.
+- **Prompt format is a first-class confounder** (`--prompt-format`):
+  base spark, 80 tasks greedy — the minimal `# comment` prompt emitted
+  a callable fn on 27.5% of tasks vs **90.0%** for `humaneval`
+  (def+docstring completion) — pass@1 8.8% → **27.5%** with pass|fn
+  unchanged (~31%). The model could already solve; it just wasn't
+  emitting functions. Any checkpoint comparison must fix the format.
 - Verdicts: `pass`, `wrong_answer`, `runtime_error`, `compile_error`,
-  `name_missing`, `no_fn`, `GENFAIL`.
+  `name_missing`, `no_fn`, `timeout`, `GENFAIL`.
+- Judging runs each task row in a worker subprocess (generated code is
+  untrusted, can hang) with a 30s timeout; `--judge-inline` for debug.
 - 240-task single-sample results: base 12.9%, sft9_fq 2.1%, sft9_ff
   12.5%, sft6_fq 0%, **sft6_ff 16.2%** (FisherFold functional proof).
 | `test_model_compare.py`, `reasoning_benchmarks.py`, `livecodebench_eval.py`, `prompt_tests*.py` | old compare/ARC-AGI-2/LCB suites | removed — coverage moved to goal tasks |
