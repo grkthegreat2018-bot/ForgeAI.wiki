@@ -191,6 +191,17 @@ Real spark_x26_1p7b, rank-8 ffn adapters (168 tensors, 5.85M params),
 | randn_ab | 1.963 | 1.682 |
 | pissa | 1.888 | **1.422** — first ZO adapter to beat the unadapted model (-25%) |
 
+Longer run (400 steps, block mode, lr-decay + best-eval snapshot):
+eval CE 1.49 → **1.115** (-25%). BUT — honest negative: the adapter
+*halved* runnable pass@1 (27.5% → 13.8%, pass|fn 30.6 → 15.1) — mean
+CE gain came from surface fluency, not correctness. LoRA-ES is a
+proven memory-efficient trainer (~3.9GB) but the objective needs to
+be task-aligned (reward/pass signal, not CE).
+
+Notes: PiSSA splits are seeded per-layer (`crc32(name)`) so adapter
+load is bit-reproducible; constant-lr ZO diverges on long runs —
+always decay lr and keep the best-eval snapshot.
+
 Honest limit: ZO gradient cos ~ sqrt(n_dirs/dim) � measured 0.117 @ 32
 dirs on d=2048. Needs many directions or small adapters; best for
 adapter-scale updates, not full pretrain.
