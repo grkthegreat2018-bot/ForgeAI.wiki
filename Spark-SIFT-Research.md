@@ -52,3 +52,16 @@ $env:PYTHONPATH="D:\windsurf\ForgeAI"
 ```
 
 Tests: `pytest tests/unit/test_sift.py` — 20 passing.
+
+## Round 2 topics (2026-11-10)
+
+| Topic | Verdict | Note |
+|---|---|---|
+| **MTP aux loss** | Viable — next candidate | Spark cfg already has MTP heads; SFT-time aux loss = free spec-decode head training + extra supervision per token. Needs wiring + bench. |
+| Latent reasoning | Architecture lineage | COCONUT/recurrent-depth — V14 RSI-loop already is this family; capability choice, not step-cost cut. |
+| Diffusion / flow matching / EBM | Not viable for AR SFT | Needs different pretraining+sampling; CD training unstable. |
+| Non-transformer archs | Same as round 1 | Hybrids = equilibrium; full swap = V14-scale port cost. |
+| Feedback alignment / DFA | Redundant | Cuts the deep backward chain SIFT's frontier already skips; deltas are ~1 hop from the loss. |
+| Predictive coding | Redundant niche | Local-error inference ≈ SIFT-N closed-form solve + ES polish (which have measured gains). |
+| QF2 (Quick Firing) | Concept overlap | Hebbian one-shot updates, no backprop — bio cousin of shipped SIFT-N; unvalidated externally, ours is bench-verified. |
+| RAVANA | Not relevant | Cognitive AGI architecture (concept graph + governor), not a training method. |
