@@ -140,7 +140,10 @@ Follow-on wins: `--sift-score-mode fro|smean|obs` (OBS-saliency selector);
 loss 0.668→0.287, 10-step 1.125→0.305); `--sift-es-polish N` backward-free
 per-slice scale evolution (holdout 0.945→0.848, zero backward passes);
 `--loss-band LO HI` mid-loss-band culling (skips backward on out-of-band
-batches, NaN-shield, `band-skip K/N` logged).
+batches, NaN-shield, `band-skip K/N` logged);
+`--sift --mtp-weight W --mtp-n-heads 1` trains the MTP speculative-decode
+head during SIFT (adapter heads ~8M params, tied main head frozen; MTP
+params land in the final merged save, not the sift_only adapter).
 
 Pipeline: one calibration fwd+bwd → true `||dL/dW||_F` per functional
 unit (attn head/sub-head blocks, FFN neuron blocks; Gauss–Southwell
