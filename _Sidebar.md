@@ -18,6 +18,7 @@
 
 **Learning loops**
 - [[Training]]
+- [[Spark-SIFT-Research]]
 - [[Evolution-RSI]]
 - [[Self-Play]]
 

@@ -131,8 +131,16 @@ for clean supervision. A healthy 1.7B SFT loss is ~1; if the run sits at
 ## SIFT — Structured Importance-ranked Fine-Tuning (R70, `forge/training/sift.py`)
 
 Alternative to LoRA-SFT that trains **real weight slices** selected by
-measured importance, not adapters. `sft_train --sift` (+11 `--sift-*`
+measured importance, not adapters. `sft_train --sift` (+14 `--sift-*`
 knobs); incompatible with lora/bitnet/qlora/forge_quant (auto-disabled).
+See [[Spark-SIFT-Research]] for the full probe-verdict research log.
+
+Follow-on wins: `--sift-score-mode fro|smean|obs` (OBS-saliency selector);
+`--sift-newton-passes N` guarded diagonal Gauss–Newton warm-start (start
+loss 0.668→0.287, 10-step 1.125→0.305); `--sift-es-polish N` backward-free
+per-slice scale evolution (holdout 0.945→0.848, zero backward passes);
+`--loss-band LO HI` mid-loss-band culling (skips backward on out-of-band
+batches, NaN-shield, `band-skip K/N` logged).
 
 Pipeline: one calibration fwd+bwd → true `||dL/dW||_F` per functional
 unit (attn head/sub-head blocks, FFN neuron blocks; Gauss–Southwell
@@ -148,7 +156,7 @@ Artifacts are tiny: `.sift.safetensors` adapter = sel+Δ+side only
 pass the adapter itself as `--checkpoint`. Spark bench
 (`scripts/bench_sift.py`, spark_sft_v9): 33M touched ≈ LoRA-r32,
 −12.7% step time (−19.4% w/ prefix hits), better loss trajectory,
-4.06GB train VRAM at bs4×seq2048. Tests: `tests/unit/test_sift.py` (16).
+4.06GB train VRAM at bs4×seq2048. Tests: `tests/unit/test_sift.py` (20).
 
 ## GRPO (`forge/self_play/grpo_trainer.py`)
 
