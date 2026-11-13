@@ -73,13 +73,13 @@ a first-class citizen on the 12 GB card â€” not a fallback.
 - LoftQ/QA-LoRA init is queued: adapters absorbing quant error so
   int4+LoRA â‰ˆ fp16+LoRA.
 
-## R71: ECQ — entropy-constrained learned-codebook quantization
+## R71: ECQ â€” entropy-constrained learned-codebook quantization
 
-`forge/quant/ecq_codec.py` — a real codec (exact roundtrip decode), not an
+`forge/quant/ecq_codec.py` â€” a real codec (exact roundtrip decode), not an
 estimate. Two modes:
 
 - **Lossless bf16**: byte-plane split + order-0 range coder. Measured
-  **10.73 bits/param** on spark weights vs the 10.67 entropy bound —
+  **10.73 bits/param** on spark weights vs the 10.67 entropy bound â€”
   ~99% efficient, ~1.49x guaranteed-lossless on any bf16 checkpoint.
 - **ECQ (lossy)**: Lloyd-Max non-uniform codebook -> non-uniform index
   histogram -> entropy coding actually pays. **ECQ-16 = 3.84 b/param**
@@ -87,9 +87,9 @@ estimate. Two modes:
   @4.93 b/p > g32-int4 22.1 dB @4.9. Lambda dial reaches 2.57 b/p.
 
 Why plain int4 can't be entropy-coded: min-max grouped codes are ~uniform
-by construction (H=3.86/4 measured) — nothing to compress. The learned
+by construction (H=3.86/4 measured) â€” nothing to compress. The learned
 codebook is the enabler.
 
 Bench: `scripts/bench_ecq_codec.py` (real safetensors tensors).
-Caveat: pure-Python range coder ~1-3M sym/s — offline packing only until
+Caveat: pure-Python range coder ~1-3M sym/s â€” offline packing only until
 an ANS/rANS path lands.
