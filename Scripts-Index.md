@@ -27,7 +27,10 @@ only) · `bench_v14.py` · `bench_flux.py` / `bench_fluxspec.py` /
 `bench_rocinante.py` · `bench_serving.py` · `bench_port_ab.py` /
 `bench_spark_port.py` · `bench_r50_features.py` / `bench_xparam_r50.py` ·
 `bench_gate_route.py` · `bench_math_prog.py` · `bench_ov_cpu.py`
-(OpenVINO) · `run_external_eval.py` (`--compare` regression gate).
+(OpenVINO) · `bench_sift.py` (SIFT slice FT probes) ·
+`bench_spark_research.py` (prism/es/vocab/hdc/assoc probes) ·
+`eval_runnable_tasks.py` (240-task pass@k runnable eval) ·
+`run_external_eval.py` (`--compare` regression gate).
 
 ## Probes (`probe_*` — information-floor math)
 

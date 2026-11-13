@@ -6,7 +6,7 @@
 |---|---|
 | `<tool_call:` colon emission | model emits marker with colon; parser compensates (qwen_adapter) |
 | WANDA pruning | not implemented (BitNet/FP8/NVFP4 are the live paths) |
-| SFT anti-regression | no L2-SP / token reweighting in sft_train |
+| SFT anti-regression | L2-SP shipped (`--anchor` + `--l2-lambda`, layer-scaled λ; `--sfa-alpha` periodic anchor-pull); token reweighting = `--loss-band` culling |
 | fastsafetensors | broken on this Windows box (missing cudart/DirectStorage DLLs) — pipelined loader is the fast path |
 | `sft_train --distill` | flag parsed, one path stubbed (see [[Training]]) |
 | V12 PIT head | `use_pit` + `use_kronecker_embed` elif-chain → PIT head init skipped |
@@ -14,6 +14,7 @@
 | Vision (V11) | SigLIP2 fields + `research/vision/` exist, no preset enables it |
 | Dormant strategy zoo | most KV strategies registry-only (`decode_live: False`); audit recommends wire-or-cull |
 | Eval-pool orphans | eval workers can survive `taskkill /F` (daemon cleanup only on exceptions) |
+| Loop RAM-guard | 90% RAM guard silently zeroes epochs when zombie `python.exe` procs hold ~20 GB — orphaned `infinite_loop` children (~10 GB) survive killed runs; check on repeat failures |
 | AGENTS.md `hybrid_offload.py` | the file lives at `forge/training/optim/hybrid_offload.py`; `ModelLoader.hybrid_offload` is a separate per-layer split |
 | D: drive is SMR + USB-BOT | WD Elements 2620 = device-managed SMR (WD40NDZW inside) on `USBSTOR` (no UASP, no cmd queue) — sequential ~230 MB/s but small-file I/O ~38 files/s and random writes collapse <10 MB/s when the CMR cache fills. Mitigation: packed single-file token cache (shipped); keep random I/O on C: (see [[Development]] storage topology) |
 

@@ -65,3 +65,30 @@ Tests: `pytest tests/unit/test_sift.py` — 20 passing.
 | Predictive coding | Redundant niche | Local-error inference ≈ SIFT-N closed-form solve + ES polish (which have measured gains). |
 | QF2 (Quick Firing) | Concept overlap | Hebbian one-shot updates, no backprop — bio cousin of shipped SIFT-N; unvalidated externally, ours is bench-verified. |
 | RAVANA | Not relevant | Cognitive AGI architecture (concept graph + governor), not a training method. |
+
+## SIFT-RSI loop on Spark (R72, 2026-11)
+
+The self-play loop now runs end-to-end on Spark. Two blockers found +
+fixed: `render_messages_for_config` ignored `config_name`, so Spark
+proposals rendered as Jamba ChatML (0/112 parse attempts); the
+`forgelm_v2_tokenizer` pin is now forgelm-only, other presets use their
+own tokenizer. First epoch (`spark_x26_1p7b.sft6_src`, 6 tasks/16
+steps): propose 6/6, solve 4/6, eval TIE 0.63/0.63 — promoted on decode
+speed (warmup artifact, not capability).
+
+**SIFT-RSI overfit fix (v4→v6)**: naive 20-step SIFT on 14 self-play
+rows → HELDOUT −0.071 / ADJACENT −0.257 (damaged everywhere). Adding
+GSM8K-train replay (52 rows) + loss-band [0.4,6.0] (early-stops at the
+learnable frontier) + L2-SP anchor (λ=0.01): HELDOUT −0.008, ADJACENT
++0.009 — generalization preserved, still demoted at strict gate.
+
+**v7 verification** (240 heldout + 35 adjacent, ban-inversion fixed):
+HELDOUT −0.012, ADJACENT +0.029, overall −0.01 → demoted at strict
+gate. Generalization preserved (noise-level heldout), real in-domain
+gain, margin below the promotion bar. Next levers: more tasks/epoch,
+`--lenient-promote --eval-threshold 0.05`, wider loss-band LO.
+
+Gotchas: `--ft-anchor` takes a safetensors **file**, not a dir;
+loss-band [0.3,8.0] + SIFT-N on 14 rows → NaN first loss → total cull;
+the 90% RAM-guard silently zeroes epochs when zombie `python.exe` procs
+hold ~20 GB — check for orphans on repeats.

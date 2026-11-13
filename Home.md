@@ -79,17 +79,23 @@ $env:PYTHONPATH="D:\windsurf\ForgeAI"
 - [[Tried-Inventory]] — **every experiment/angle already tried + verdicts**
 - [[Known-Issues-and-Roadmap]] — documented gaps + queued work
 
-## Latest: R71 Streamed Intelligence (2026-11-09)
+## Latest: R72 SIFT-RSI loop on Spark (2026-11)
 
-Five unconventional lanes shipped with real RTX-5070 numbers:
+The self-improvement loop now runs end-to-end on `spark_x26_1p7b`:
 
-- **StreamHead** � AirLLM streaming rewritten (pinned + prefetch ring):
-  ~10x tok/s on spark-scale profiles
-- **ECQ codec** � learned-codebook + range-coded weights: 3.84 b/param
-  (beats int4 rate-matched); lossless bf16 at the entropy bound
-- **FisherFold** � Fisher-weighted checkpoint merge for SFT-rescue
-- **LoRA-ES** � forward-only zeroth-order adapter training (~5 GB)
-- **LoopThink** � 12 scalar gates + verifier early-stop: **-6.9% loss**
-  on the frozen spark model at +25% latency
+- **SIFT wired into the loop** — `--ft-sift*` + `--ft-loss-band` pass
+  through LoopConfig → sft_train in place of LoRA
+- **Held-out eval suite** — `--eval-online` real DBs (GSM8K/MMLU/ARC/
+  BoolQ) + `--eval-scale`/`--eval-seed`; 299 tests vs old ~35
+- **Overfit fix verified** — replay + loss-band + L2-SP anchor turned
+  HELDOUT −0.071/ADJ −0.257 into HELDOUT −0.012/ADJ +0.029 (v7, 275
+  tests) — generalization preserved, demoted at the strict gate
+- **Prompt cap** — curriculum prompts truncated at 12k tokens (RoPE
+  overflow crash fix); per-config chat format (`spark*`/`llama*`/
+  forgelm) routes all prompts
 
-Design + all measurements: `docs/R71_STREAMED_INTELLIGENCE_DESIGN.md`
+Details: [[Spark-SIFT-Research]] R72 section + [[Self-Play]].
+
+Previous: R71 Streamed Intelligence — StreamHead (~10x tok/s), ECQ
+codec (3.84 b/param), FisherFold, LoRA-ES, LoopThink (−6.9% loss);
+`docs/R71_STREAMED_INTELLIGENCE_DESIGN.md`.

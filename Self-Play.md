@@ -11,17 +11,62 @@ curriculum), sandbox, discovery subsystem, GRPO trainer.
 
 | Param | Value | Param | Value |
 |---|---|---|---|
-| tasks_per_epoch | 50 | ft_max_steps | 200 |
-| max_turns | 5 | ft_lr | 1e-5 |
-| max_gen_tokens | 256 | ft_batch_size | 2 |
-| temperature | 0.7 | ft_seq_len | 1536 |
-| min_reward | 0.4 | use_grpo | False |
-| grpo_group_size | 4 | max_epochs | 10 |
-| eval_threshold | 0.7 | | |
+| tasks_per_epoch | 60 | ft_max_steps | 100 |
+| max_gen_tokens | 256 | ft_lr | 5e-5 |
+| temperature | 0.7 | ft_batch_size | 1 |
+| top_k / top_p | 80 / 0.95 | ft_seq_len | 1024 |
+| grpo_group_size | 4 | ft_warmup_steps | 20 |
+| kv_cache | spectral | ft_optimizer | muon_sf |
+| decoding | mtp_selfspec | ft_lora | True |
+| eval_threshold | 0.5 | ft_sift | False |
+| strict_promote | True | max_epochs | 50 |
 
 Per-epoch: frozen 8-item `_CAPABILITY_PROBE` scored on the candidate;
 `capability_score` + `capability_trajectory` (last-25) land in
 status.json (`--no-capability-probe` to disable) — audit A14.
+
+## SIFT-RSI fine-tune path (R72)
+
+`--ft-sift` routes per-epoch FT through the SIFT slice trainer in place
+of LoRA: `--ft-sift-score-mode fro|smean|obs`, `--ft-sift-calib-batches`,
+`--ft-sift-newton-passes`, `--ft-sift-es-polish`, `--ft-sift-lr`.
+`--ft-loss-band "LO HI"` forwards mid-loss-band data culling.
+`--ft-anchor FILE` + `ft_l2_lambda` = L2-SP anti-drift anchor (takes a
+safetensors **file**, not a dir). `--ft-warmup-steps` (default 20) — keep
+well below `--ft-steps`: a 20-step warmup eats a whole 20-step SIFT-RSI
+epoch. `--lenient-promote` flips `strict_promote` off.
+
+## fast_eval harness (`discovery/fast_eval.py`)
+
+In-process base-vs-candidate eval inside the loop: one engine, state-dict
+weight swap, `heldout_q`/`adjacent_q` split in the results JSON. Both
+sides answer ONE shared question set (per-side builds let the base's
+banned high-scorers + RNG drift give each side different tests —
+bit-identical ckpts once scored 0.54 vs 0.34).
+
+`--eval-online N` samples N items each from real downloaded DBs
+(GSM8K/MMLU/ARC-Easy/BoolQ via HF `datasets`, disk-cached, per-DB
+graceful skip); `--eval-scale` multiplies procedural generators;
+`--eval-seed` fixes the suite. 299 tests at scale=2/online=60 vs old ~35.
+The HELDOUT-vs-ADJACENT split separates memorize from generalize.
+
+**Never-ban policy**: the ban list applies to procedural/static items
+only — real-benchmark items (`HELDOUT_CATS`) are never banned. They are
+a fixed external set resampled per seed; banning base's passes leaves
+only its failures → survivorship inversion → fake promotions.
+
+**Prompt cap**: curriculum prompts >12000 tokens are truncated
+head(4000)+tail(8000) before generate — RoPE tables are built for 16384
+and a runaway 78k-token task prompt crashed `_apply_rope`.
+
+**Per-config chat format**: all self-play + eval prompts render via
+`render_messages_for_config(config_name)` — `spark*` presets get
+`spark_render_messages` (faithful port of Spark's chat_template.jinja:
+sentence-marker System/User/Bot/Tool turns, think/direct gen prompts),
+`llama*` gets ChatML no-think, forgelm keeps Jamba think-ChatML.
+fast_eval `_translate_prompt` rewrites its hardcoded ChatML items and
+neutralizes the Jamba identity preamble for non-forgelm configs;
+non-forgelm uses the tokenizer's own eos id.
 
 ## Discovery subsystem (`self_play/discovery/`)
 

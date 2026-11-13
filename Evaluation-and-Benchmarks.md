@@ -9,6 +9,7 @@
 | `goal_scorer.py` | multi-dim: minimalism, efficiency, diversity, consistency, confidence | working |
 | `ckpt_tester.py` / `goal_tasks.py` | checkpoint eval harness + task set | working |
 | `scripts/eval_runnable_tasks.py` | 240-task runnable eval: `opc_sft2_tasks.json` — generate fn per task, exec arg/expected tests in a separate process; `--samples N --temp T` for unbiased pass@k | working |
+| `forge/self_play/discovery/fast_eval.py` | base-vs-candidate weight-swap eval inside the self-play loop: static + randomized procedural categories + optional online held-out DBs; reports `heldout_q`/`adjacent_q` | working (loop-integrated) |
 
 ### Runnable-eval methodology notes
 
@@ -31,6 +32,12 @@
   `name_missing`, `no_fn`, `timeout`, `GENFAIL`.
 - Judging runs each task row in a worker subprocess (generated code is
   untrusted, can hang) with a 30s timeout; `--judge-inline` for debug.
+- `humaneval`-format completions that cut mid-line at max_new are
+  salvaged by dropping trailing lines until the function compiles
+  (`eval_runnable_tasks.py`) — 3x pass@1 on truncated outputs.
+- fast_eval frees internally-created eval engines post-eval (was leaking
+  ~8.7 GB/epoch → OOM), and fresh loads use `auto_activate=False`
+  because stacked quant+graphs left 0 MB free → 64-token KV cap.
 - 240-task single-sample results: base 12.9%, sft9_fq 2.1%, sft9_ff
   12.5%, sft6_fq 0%, **sft6_ff 16.2%** (FisherFold functional proof).
 | `test_model_compare.py`, `reasoning_benchmarks.py`, `livecodebench_eval.py`, `prompt_tests*.py` | old compare/ARC-AGI-2/LCB suites | removed — coverage moved to goal tasks |
