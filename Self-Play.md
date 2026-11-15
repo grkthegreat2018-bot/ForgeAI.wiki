@@ -222,3 +222,5 @@ lr 3e-3 forgets catastrophically â€” rollback required by design).
 ## Spark micro-epoch SFT (2026-11-15)
 
 Measured on spark_x26_1p7b / spark_sft_v9 (LoRA-r32, bs2): hardest-first **frontier** curriculum (--ft-curriculum frontier, new default) 0.566 vs 0.580 shuffled; warmup auto-clamped to `min(steps, max(2, steps//4))`; heldout still improving at 60 steps (no overfit upturn) — per-epoch budget is signal-limited, not overfit-limited. `--curriculum` was dead code until now (val-split + prefetcher shuffles destroyed ordering — fixed). Proposer: baseline prompt = 87.5%% solvable-valid; all prompt variants lost; `_DESC_HINT_BANK` deduplicated, logic/data_structures banks 5->10.
+
+Engine fixes (same round): `auto_activate` no longer probes free VRAM before the allocator settles (was silently capping KV at 64 tokens — starved >64-tok generation); SDPA bias `.contiguous()` at call sites fixes static-graph decode crash. Scale confirm: 512-row ord_hard 0.5438 vs 0.5467 shuffled @60 steps — frontier holds at 2x scale; B=32 gen ~913 tok/s.
