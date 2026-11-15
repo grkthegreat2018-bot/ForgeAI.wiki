@@ -20,6 +20,7 @@ curriculum), sandbox, discovery subsystem, GRPO trainer.
 | decoding | mtp_selfspec | ft_lora | True |
 | eval_threshold | 0.5 | ft_sift | False |
 | strict_promote | True | max_epochs | 50 |
+| promote_margin | 0.02 | ft_pack_sequences | True |
 
 Per-epoch: frozen 8-item `_CAPABILITY_PROBE` scored on the candidate;
 `capability_score` + `capability_trajectory` (last-25) land in
@@ -34,7 +35,7 @@ of LoRA: `--ft-sift-score-mode fro|smean|obs`, `--ft-sift-calib-batches`,
 `--ft-anchor FILE` + `ft_l2_lambda` = L2-SP anti-drift anchor (takes a
 safetensors **file**, not a dir). `--ft-warmup-steps` (default 20) — keep
 well below `--ft-steps`: a 20-step warmup eats a whole 20-step SIFT-RSI
-epoch. `--lenient-promote` flips `strict_promote` off.
+epoch. `--lenient-promote` flips `strict_promote` off. Strict wins must also clear `--promote-margin` (default 0.02, about one question of quality) so a one-question noise flip cannot promote. `--ft-bitnet-everywhere` now defaults ON only for forgelm*/lfm* configs (ternary QAT wrecked spark candidates); `--ft-pack-sequences` toggles sequence packing (previously hardwired on).
 
 ## fast_eval harness (`discovery/fast_eval.py`)
 
@@ -50,7 +51,7 @@ graceful skip); `--eval-scale` multiplies procedural generators;
 `--eval-seed` fixes the suite. 299 tests at scale=2/online=60 vs old ~35.
 The HELDOUT-vs-ADJACENT split separates memorize from generalize.
 
-**Never-ban policy**: the ban list applies to procedural/static items
+**Never-ban policy**: the ban list applies to procedurally regenerated items (rand_*/needle_*/math_err_* names; static CATEGORIES are a fixed yardstick and are never banned either)
 only — real-benchmark items (`HELDOUT_CATS`) are never banned. They are
 a fixed external set resampled per seed; banning base's passes leaves
 only its failures → survivorship inversion → fake promotions.
