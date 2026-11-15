@@ -98,3 +98,7 @@ safetensors) Â· `truncate_meta_blobs.py` Â· `dl_qwen7b.py`.
 `ov_proposer_server.py` (OpenVINO proposer endpoint) Â·
 `pipeline_ctl.py` Â· `scrape_feed.py` Â· `train_expert.py` /
 `train_flux.py` / `train_v14_heads.py`.
+
+## Research probes (spark RSI)
+
+`bench_spark_genmatrix.py` — decode-mode matrix (plain/BCG/batch/spec; B=32 ~919 tok/s) · `probe_spark_supervision.py` — 25-arm supervision probe (losses, ordering, distill, LR/rank/replay sweeps) · `probe_spark_proposer.py` — proposer-prompt variant probe (solvable-valid rate).
