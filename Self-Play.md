@@ -17,10 +17,11 @@ curriculum), sandbox, discovery subsystem, GRPO trainer.
 | top_k / top_p | 80 / 0.95 | ft_seq_len | 1024 |
 | grpo_group_size | 4 | ft_warmup_steps | 20 |
 | kv_cache | spectral | ft_optimizer | muon_sf |
-| decoding | mtp_selfspec | ft_lora | True |
+| decoding | standard (auto-upgrades to mtp_selfspec when the checkpoint has mtp_head) | ft_lora | True |
 | eval_threshold | 0.5 | ft_sift | False |
 | strict_promote | True | max_epochs | 50 |
 | promote_margin | 0.02 | ft_pack_sequences | True |
+| archive_keep | 8 | staging_dir | (empty = checkpoint_dir) |
 
 Per-epoch: frozen 8-item `_CAPABILITY_PROBE` scored on the candidate;
 `capability_score` + `capability_trajectory` (last-25) land in
@@ -68,6 +69,34 @@ sentence-marker System/User/Bot/Tool turns, think/direct gen prompts),
 fast_eval `_translate_prompt` rewrites its hardcoded ChatML items and
 neutralizes the Jamba identity preamble for non-forgelm configs;
 non-forgelm uses the tokenizer's own eos id.
+
+## Long-running / unattended operation
+
+Soak-tested multi-hour loop behavior (8-epoch runs on spark_x26_1p7b):
+
+- **`--staging-dir DIR`** saves each epoch's ~4GB candidate to fast local
+  scratch (e.g. an NVMe spool). Only a PROMOTED candidate pays the slow-
+  volume copy into `checkpoint_dir` (weights + `.meta.json` + `.train.pt`
+  sidecars move together); demoted candidates archive beside the staging
+  dir, so rejected weights never touch the SMR drive.
+- **`--archive-keep N`** (default 8) bounds demoted archives: after each
+  demotion the oldest archives past N are deleted with their sidecars.
+  `archive_keep=0` deletes demoted candidates immediately. Promoted
+  checkpoints in `checkpoint_dir` are never rotated.
+- **Base-eval caching**: `fast_eval` caches the base pass + question set
+  keyed on (path, mtime, seed, scale, online, config). An unchanged best
+  checkpoint skips the ~46-generation base pass (~55-65s vs ~110-147s);
+  the candidate still answers the same frozen set, so pairing is intact.
+  Promotion changes the key - next epoch re-baselines automatically.
+- **`decoding` default is `standard`**: `mtp_selfspec` silently degraded
+  on Spark (no `mtp_head`). Engine auto-detection still upgrades to MTP
+  self-speculation when a checkpoint actually carries MTP weights (V14).
+- **In-process SFT SIGINT handler** now weakrefs model+optimizer and
+  restores the prior handler on completion - the signal-table closure
+  chain previously retained every epoch's model (CPU) + optimizer (GPU),
+  leaking ~4.3GB RSS + ~0.2GB VRAM per epoch.
+- Loop exit still shuts down the sandbox ThreadPool and frees the engine
+  (sleep level 2 + CUDA cache + ModelLoader cache).
 
 ## Discovery subsystem (`self_play/discovery/`)
 
