@@ -23,6 +23,19 @@ curriculum), sandbox, discovery subsystem, GRPO trainer.
 | promote_margin | 0.02 | ft_pack_sequences | config-aware: OFF on spark |
 | archive_keep | 8 | staging_dir | (empty = checkpoint_dir) |
 
+R73 quota+spark round: Phase 1 is now QUOTA-driven —
+`--solve-quota N` (0->tasks_per_epoch) proposes+solves rounds until N
+VERIFIED rows land (`--quota-max-rounds` 4, `--quota-max-rollouts`
+0->quota*K*10); replay/QA/failures never count. `--ref-fill` exports the
+proposer's executor-verified impl on solver-missed tasks (STaR-style,
+`--ref-fill-frac` 0.4 cap); `--export-per-task` 2 ships up to 2 distinct
+passes/task. Spark correctness: `_finetune` passes `--chat-format
+spark`; curriculum derives eos/stop/keep/think-end ids from the loaded
+tokenizer (was hardcoded Jamba {2,519,542} — banned spark's real eos);
+`sft_train` auto-detects fused `qkv_proj` LoRA targets. `--solve-group-size`
+4, `--ft-grad-mixup` 3; fast_eval early-aborts once promote/demote is
+bound-proven at `decision_margin` = promote_margin.
+
 Per-epoch: frozen 8-item `_CAPABILITY_PROBE` scored on the candidate;
 `capability_score` + `capability_trajectory` (last-25) land in
 status.json (`--no-capability-probe` to disable) — audit A14.
