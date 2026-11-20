@@ -64,3 +64,13 @@ evolved-merge-coefficients.
 Superseded 📋 framing: DuoAttention → ZigzagAttention (layer-exclusive)
 or RLKV (GRPO-guided); DSA indexer → MSA per-GQA-group or DSV4.1
 LatentIndex; EAGLE-3 → MTP+GatedLoRA/SpecFormer for batch regime.
+
+**Round 2b** (same file, Q56–Q72 + T8–T12): STree packed tree-scan for
+SSM/GDN layers · FastGRPO online draft learning on rollout hidden
+states · MuToR register-token MTP via LoRA · SAM-Decoding dual suffix
+automaton over rollout corpus · LoopMTP latent-MTP for LoopThink ·
+Routing-Entropy self-verifier + RE-reg SFT · MoE verify-pass
+bandwidth staircase · FwPKM sparse fast-weight memory (FluxLM retry
+with anti-collapse addressing loss) · load-balance granularity audit ·
+ToolSpec/parser-shaped tool-call drafts · TETRIS batch draft select ·
+QD/MAP-Elites + moving-evaluator evolution.
