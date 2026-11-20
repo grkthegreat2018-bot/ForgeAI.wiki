@@ -19,6 +19,9 @@ Back to [[Tried-Inventory]].
 | 10 | Mixed-corpus FluxLM without domain lanes | measured regression (EXP-6) |
 | 11 | learn=True serving for flux | self-poisoning |
 | 12 | Empty-HF-snapshot tolerance | silent random weights â€” engine should refuse |
+| 13 | ESP mean-embed mask-token drafting (spark + granite) | top1 agree 0.028/0.056 vs zero-embed 0.167, == randn control â€” predicts nothing (2026-11 T7/Q2) |
+| 14 | LoopThink retrofit on frozen trunk (equal-FLOPs) | spark gated best -0.5% CE vs extctx -19..-36% at same FLOPs; granite gated Â±0.4% noise â€” context spend wins 20-70x (2026-11 T21/Q106) |
+| 15 | Draft-from-early-loop iterations | iter-0â†’final top1 agree 0.33 (spark) / 0.08-0.17 (granite); states undifferentiated CKAâ†’1.0 (2026-11 T8/Q5) |
 
 ## Open / revisit conditions
 
@@ -98,79 +101,79 @@ SSM-MoE Â· LD-MoLE LoRA routing Â· MoD-via-attention Â· CCE/Liger fused
 CE Â· RadixAttention audit Â· fused rejection sampling Â· min-p Â·
 GammaTune/AdaEDL draft controllers.
 
-**Round 3 mega-pass** (Q106-Q260, ~155 items + T21-T27 — six-lane subagent
+**Round 3 mega-pass** (Q106-Q260, ~155 items + T21-T27 ï¿½ six-lane subagent
 sweep; full detail in .devin/scratchpad_research_lacuna_r2.md):
 
 *Loop/routing/anchors* (Q106-Q109): two-test loop audit (equal-params +
-equal-FLOPs — the LoopThink go/no-go gate; budget-forcing as free baseline)
-· softmax-routing collapse/recovery log-odds diagnostics (hedge T22) ·
+equal-FLOPs ï¿½ the LoopThink go/no-go gate; budget-forcing as free baseline)
+ï¿½ softmax-routing collapse/recovery log-odds diagnostics (hedge T22) ï¿½
 hybrid-position mechanics: SWA window-growth curriculum + SWLA + NoPE
-allocation for spark_next · short-window-memorization tension.
+allocation for spark_next ï¿½ short-window-memorization tension.
 
-*Agent/tool/context/gov* (Q110-Q134): GiGPO step-advantage · ARPO entropy
-branching · OTC tool-productivity reward · tool-necessity probe · HiTEC-KTO
-error negatives · Memory-R1 CRUD ops · surgical tool_result clearing ·
-TRACE truncation audit · canary tasks · task-pool hackability audit ·
-selector-over-review · error-gated review · agent distillation · HardGen
-failure-API graphs · failure-injection repair · ACM offload tools · MEM1
-constant-memory · SYNAPSE graph memory · Nemori surprise-trigger ·
-ToolExpander demo-rescue · AgentPRM step scorer · ACE playbook ·
-deception-probe monitor · Turn-PPO fallback.
+*Agent/tool/context/gov* (Q110-Q134): GiGPO step-advantage ï¿½ ARPO entropy
+branching ï¿½ OTC tool-productivity reward ï¿½ tool-necessity probe ï¿½ HiTEC-KTO
+error negatives ï¿½ Memory-R1 CRUD ops ï¿½ surgical tool_result clearing ï¿½
+TRACE truncation audit ï¿½ canary tasks ï¿½ task-pool hackability audit ï¿½
+selector-over-review ï¿½ error-gated review ï¿½ agent distillation ï¿½ HardGen
+failure-API graphs ï¿½ failure-injection repair ï¿½ ACM offload tools ï¿½ MEM1
+constant-memory ï¿½ SYNAPSE graph memory ï¿½ Nemori surprise-trigger ï¿½
+ToolExpander demo-rescue ï¿½ AgentPRM step scorer ï¿½ ACE playbook ï¿½
+deception-probe monitor ï¿½ Turn-PPO fallback.
 
 *Data/curriculum/eval* (Q135-Q159): real-data anchor + ~30% synthetic cap
-· ADO online domain reweight · anneal-phase upsampling + annealing-ablation
-assay · BFD doc packing · paraphrase injection for hybrid recall · FreshPER
-· SuRe surprise replay + fast/slow LoRA · Min-K% circularity probe ·
-eval-coupling audit (private slice MANDATORY) · salient-span quotas ·
-retrieval-seeded synthesis · Vendi telemetry · quality-as-logits ·
-SFT-memorizes/RL-generalizes split · excess-loss selection · DataInf/SIFT
-· mid-band ppl prune · mixture surrogate · length curriculum + ProLong ·
-repo-level packing · BTX lanes · overtraining budget · curriculum warmup
-(+hybrid anti-curriculum caveat) · SuperBPE.
+ï¿½ ADO online domain reweight ï¿½ anneal-phase upsampling + annealing-ablation
+assay ï¿½ BFD doc packing ï¿½ paraphrase injection for hybrid recall ï¿½ FreshPER
+ï¿½ SuRe surprise replay + fast/slow LoRA ï¿½ Min-K% circularity probe ï¿½
+eval-coupling audit (private slice MANDATORY) ï¿½ salient-span quotas ï¿½
+retrieval-seeded synthesis ï¿½ Vendi telemetry ï¿½ quality-as-logits ï¿½
+SFT-memorizes/RL-generalizes split ï¿½ excess-loss selection ï¿½ DataInf/SIFT
+ï¿½ mid-band ppl prune ï¿½ mixture surrogate ï¿½ length curriculum + ProLong ï¿½
+repo-level packing ï¿½ BTX lanes ï¿½ overtraining budget ï¿½ curriculum warmup
+(+hybrid anti-curriculum caveat) ï¿½ SuperBPE.
 
-*V15 arch zoo* (Q160-Q182): SDPA sigmoid out-gate · Peri-LN ·
-depth-for-width swap (28L off-Pareto check) · partial-RoPE/NoPE/theta
-policy · zc-RMSNorm+QK-norm-pre-RoPE · token healing · DIFF attention ·
-SSMax · sigmoid+bias MoE router · ultra-fine experts+shared · Mamba-3 ·
-EDA-GDN · SambaY/YOCO topology · PostNAS placement search · Falcon-H1
-parallel heads · twin embedding · post-GQA watch · second-string mixers
-· Titans/MIRAS watch · SwiMGLU · byte-latent (negative-lean) · CopySpan
+*V15 arch zoo* (Q160-Q182): SDPA sigmoid out-gate ï¿½ Peri-LN ï¿½
+depth-for-width swap (28L off-Pareto check) ï¿½ partial-RoPE/NoPE/theta
+policy ï¿½ zc-RMSNorm+QK-norm-pre-RoPE ï¿½ token healing ï¿½ DIFF attention ï¿½
+SSMax ï¿½ sigmoid+bias MoE router ï¿½ ultra-fine experts+shared ï¿½ Mamba-3 ï¿½
+EDA-GDN ï¿½ SambaY/YOCO topology ï¿½ PostNAS placement search ï¿½ Falcon-H1
+parallel heads ï¿½ twin embedding ï¿½ post-GQA watch ï¿½ second-string mixers
+ï¿½ Titans/MIRAS watch ï¿½ SwiMGLU ï¿½ byte-latent (negative-lean) ï¿½ CopySpan
 placement anchor.
 
-*Self-play/verify/eval* (Q183-Q210): PVG sneaky-prover rounds ·
-monitor-not-penalize · stego-collusion audit · inoculation prompting ·
-isomorphic re-grading (randomized inputs) · tamper-guard · mutation-score
-test-strength · RLCR calibrated confidence · coverage-constrained
-abstention · SWE-smith bug-injection task supply · CodeI/O inverse tasks ·
-spurious-reward null arm · GenRM mutant-critic · judge-health battery ·
-R-Zero challenger coevolution · fictitious snapshot pool · PAIRED regret ·
-Rainbow-Teaming exploit archive · behavior-cluster vote · debate channel ·
-IRT psychometrics · gold-vs-proxy gap instrumentation · canary-GUID +
-permutation leak test · hidden mirror eval · InsTag coverage · RLPR ·
-self-proving certificates · setter-solver baseline.
+*Self-play/verify/eval* (Q183-Q210): PVG sneaky-prover rounds ï¿½
+monitor-not-penalize ï¿½ stego-collusion audit ï¿½ inoculation prompting ï¿½
+isomorphic re-grading (randomized inputs) ï¿½ tamper-guard ï¿½ mutation-score
+test-strength ï¿½ RLCR calibrated confidence ï¿½ coverage-constrained
+abstention ï¿½ SWE-smith bug-injection task supply ï¿½ CodeI/O inverse tasks ï¿½
+spurious-reward null arm ï¿½ GenRM mutant-critic ï¿½ judge-health battery ï¿½
+R-Zero challenger coevolution ï¿½ fictitious snapshot pool ï¿½ PAIRED regret ï¿½
+Rainbow-Teaming exploit archive ï¿½ behavior-cluster vote ï¿½ debate channel ï¿½
+IRT psychometrics ï¿½ gold-vs-proxy gap instrumentation ï¿½ canary-GUID +
+permutation leak test ï¿½ hidden mirror eval ï¿½ InsTag coverage ï¿½ RLPR ï¿½
+self-proving certificates ï¿½ setter-solver baseline.
 
-*Kernels/serving SM120+WDDM* (Q211-Q235): multi-step decode graphs ·
-L2 eviction hints (11MB SWA-KV fits 48MB L2) · deterministic split-K fixup
-· fused in-graph sampler (counter-seeded RNG) · fused micro-op bundle ·
-zero-copy token handoff · offload duplex scheduling =16MB chunks ·
-E-core pinning · WDDM/TDR checklist · conditional-WHILE resident decode
-(the end-state — NVIDIA 2.5x e2e prior art) · PDL edges · lop3 int4
-dequant · fp8 lm_head+rescore · SageAttention2-int8 · breakable-cudagraph ·
-router-lookahead expert prefetch · ShadowKV-lite · FlexDecoding fallback ·
-green-context carve · TMA unicast · hd256 design pack · compile matrix ·
-per-M dispatch table · grouped MoE GEMV.
+*Kernels/serving SM120+WDDM* (Q211-Q235): multi-step decode graphs ï¿½
+L2 eviction hints (11MB SWA-KV fits 48MB L2) ï¿½ deterministic split-K fixup
+ï¿½ fused in-graph sampler (counter-seeded RNG) ï¿½ fused micro-op bundle ï¿½
+zero-copy token handoff ï¿½ offload duplex scheduling =16MB chunks ï¿½
+E-core pinning ï¿½ WDDM/TDR checklist ï¿½ conditional-WHILE resident decode
+(the end-state ï¿½ NVIDIA 2.5x e2e prior art) ï¿½ PDL edges ï¿½ lop3 int4
+dequant ï¿½ fp8 lm_head+rescore ï¿½ SageAttention2-int8 ï¿½ breakable-cudagraph ï¿½
+router-lookahead expert prefetch ï¿½ ShadowKV-lite ï¿½ FlexDecoding fallback ï¿½
+green-context carve ï¿½ TMA unicast ï¿½ hd256 design pack ï¿½ compile matrix ï¿½
+per-M dispatch table ï¿½ grouped MoE GEMV.
 
 *Long-ctx/retrieval/positional* (Q236-Q260): amnesia disentangle probe
-(RoPE-OOD>2048 vs dilution vs state-saturation) · SWA-edge/pack-boundary
-recall map · MQAR+MAD · Repeat-After-Me · NoLiMa · GraphWalks · LongPPL
-metric · OOLONG aggregation · cross-doc contamination measure · YaRN sweep
-on 7 full layers (Qwen3-Next recipe at identical dims) · Ms-PoE+channel
-scale · U-curve calibration · state-collapse telemetry · PackMamba
-boundary fix (pos-reset does NOT clear conv/SSM state) · delta/decay
-calibration · retrieval-over-offloaded-KV · InfLLM on SWA lanes ·
-non-prefix KV stitching · kNN-LM on verified rollouts · ProLong recipe ·
-SelfExtend/DCA fallback · GatedDeltaProduct (fla-org ships it) · MemAgent
-RL chunked-reader · Beacon/Landmark compressed-KV · OlmPool audit.
+(RoPE-OOD>2048 vs dilution vs state-saturation) ï¿½ SWA-edge/pack-boundary
+recall map ï¿½ MQAR+MAD ï¿½ Repeat-After-Me ï¿½ NoLiMa ï¿½ GraphWalks ï¿½ LongPPL
+metric ï¿½ OOLONG aggregation ï¿½ cross-doc contamination measure ï¿½ YaRN sweep
+on 7 full layers (Qwen3-Next recipe at identical dims) ï¿½ Ms-PoE+channel
+scale ï¿½ U-curve calibration ï¿½ state-collapse telemetry ï¿½ PackMamba
+boundary fix (pos-reset does NOT clear conv/SSM state) ï¿½ delta/decay
+calibration ï¿½ retrieval-over-offloaded-KV ï¿½ InfLLM on SWA lanes ï¿½
+non-prefix KV stitching ï¿½ kNN-LM on verified rollouts ï¿½ ProLong recipe ï¿½
+SelfExtend/DCA fallback ï¿½ GatedDeltaProduct (fla-org ships it) ï¿½ MemAgent
+RL chunked-reader ï¿½ Beacon/Landmark compressed-KV ï¿½ OlmPool audit.
 
 ### New dead-ends (round 3 confirmations)
 
@@ -185,8 +188,8 @@ RL chunked-reader · Beacon/Landmark compressed-KV · OlmPool audit.
 - **cudaMallocManaged on WDDM**: concurrentManagedAccess=0 ? bulk
   migration ~10GB/s, no demand paging. Explicit pinned only.
 - **Write-combined pinned memory**: zero benefit Blackwell (measured).
-- **Native stochastic rounding**: cvt.rs is sm100a-only — absent on 5070.
-- **bf16 CUDA-core accumulation**: no rate advantage — fp32 acc everywhere.
+- **Native stochastic rounding**: cvt.rs is sm100a-only ï¿½ absent on 5070.
+- **bf16 CUDA-core accumulation**: no rate advantage ï¿½ fp32 acc everywhere.
 - **Deception/quality probes as REWARD term**: induces obfuscated
   policies (Obfuscation Atlas). Monitor-only or joint KL+penalty.
 - **Homogeneous multi-agent debate at =8B**: loses to isolated
@@ -199,9 +202,9 @@ RL chunked-reader · Beacon/Landmark compressed-KV · OlmPool audit.
   FreshPER age-decay or none.
 - **Concat+truncate packing**: teaches undefined-name hallucination;
   BFD whole-doc bin-packing is the published fix (position-reset alone
-  does NOT clear conv1d/SSM state — PackMamba boundary rules required).
+  does NOT clear conv1d/SSM state ï¿½ PackMamba boundary rules required).
 - **Retrofit fixed-depth loops at =4B**: unlooped twins win (No-Free-Loop);
   gated/adaptive loops exempt but must pass the two-test audit.
 - **>25% global-attention fraction in hybrids**: hurts loss (Falcon-H1);
-  MiniMax-M2: ALL hybrid variants failed agentic multi-hop at 200B —
+  MiniMax-M2: ALL hybrid variants failed agentic multi-hop at 200B ï¿½
   V15 evals MUST include multi-hop, benchmark parity hides it.
