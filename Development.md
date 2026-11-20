@@ -59,6 +59,16 @@ present (`.pre-commit-config.yaml`).
   model-facing tools.
 - `.devin/scratchpad.md` — running R&D notes + shelved approaches.
 
+### Navigation layer (2026-11-20)
+
+- `docs/CODEBASE_MAP.md` — task→file routing + package map.
+- `.devin/rules/<area>.md` — scoped edit rules per subsystem; check the
+  matching file before editing (engine, model_keys, quant_decoding,
+  training_selfplay, flux_exp, gui_server, workspace).
+- `scripts/README.md` — categorized index of all scripts; regenerate
+  with `scripts/build_script_index.py`.
+- `.devin/config.json` — machine-readable env/test/hardware facts.
+
 ## Benchmarks worth knowing
 
 | Script | Measures |
