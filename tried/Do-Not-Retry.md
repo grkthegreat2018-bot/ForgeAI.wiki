@@ -74,3 +74,12 @@ bandwidth staircase · FwPKM sparse fast-weight memory (FluxLM retry
 with anti-collapse addressing loss) · load-balance granularity audit ·
 ToolSpec/parser-shaped tool-call drafts · TETRIS batch draft select ·
 QD/MAP-Elites + moving-evaluator evolution.
+
+**Round 2c** (Q73–Q80 + T13–T15): CLAM hypernetwork→LoRA
+gradient-free consolidation (L1→L2 lane, bypasses CE-replay) ·
+PAS/ISP massive-activation map on GDN hybrids (explains SSM PTQ
+fragility; full-attn output gating + deeper placement levers) ·
+RoCo routing-confidence process supervision + selective regen ·
+Softpick sink-free softmax · KVSink fp16-sink check ·
+expert-subset steering · LightRNN/CORAL/NITP vocab options ·
+sleep-phase consolidation (SIESTA).
