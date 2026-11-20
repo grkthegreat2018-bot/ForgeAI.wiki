@@ -98,4 +98,4 @@ Details: [[Spark-SIFT-Research]] R72 section + [[Self-Play]].
 
 Previous: R71 Streamed Intelligence — StreamHead (~10x tok/s), ECQ
 codec (3.84 b/param), FisherFold, LoRA-ES, LoopThink (−6.9% loss);
-`docs/R71_STREAMED_INTELLIGENCE_DESIGN.md`.
+`docs/design/R71_STREAMED_INTELLIGENCE_DESIGN.md`.

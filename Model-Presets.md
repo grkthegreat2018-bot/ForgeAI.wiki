@@ -15,7 +15,7 @@ preset must declare its parent + document any `dropped_keys`.
 | `forgelm_tiny` | — | 4-layer conv+attention test model, config-only | n/a |
 | `gen_model_tiny` | — | tiny generator for evolution experiments | n/a |
 
-**V14-RSI** (`docs/V14_RSI_DESIGN.md`): ~2.465B params (int4 ≈ 1.23 GB),
+**V14-RSI** (`docs/design/V14_RSI_DESIGN.md`): ~2.465B params (int4 ≈ 1.23 GB),
 ~1.26B active/step. 24 layers = 16 `DoubleGatedConv` + 4 `Mamba3` + 4 `GLA`
 (d_c=256); MoE FFN (8 experts top-2 + shared, d_ff=768); GDN2 side-paths
 (n_heads=4/head_dim=128) on all blocks; TitanMemory rank=128 on stride-6

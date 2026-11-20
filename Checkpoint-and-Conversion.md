@@ -85,4 +85,4 @@ d_c=2·kv_dim + dense FFN→expert partition — the bit-exact recipe for all
 Every graft is zero/identity-init → warm start reproduces the parent
 logits exactly. Preset lineage check: max logit diff **must be 0.0**
 unless intentionally non-lossless (V14 — documented in `dropped_keys` and
-`docs/V14_RSI_DESIGN.md`). See [[Model-Presets]].
+`docs/design/V14_RSI_DESIGN.md`). See [[Model-Presets]].

@@ -1,7 +1,7 @@
 # FluxLM & STRATA
 
 Two live non-transformer associative-memory families
-(`docs/STRATA_VS_FLUXLM.md` — audit A12 division of labor).
+(`docs/design/STRATA_VS_FLUXLM.md` — audit A12 division of labor).
 
 ## FluxLM (`forge/model/flux/`) — the research vehicle
 
@@ -22,7 +22,7 @@ memory layer, not an LM** — competitive set is agent memory
   `revert_tag`/`revert_since`.
 - Bulk ingest 4.5–7.5K tok/s. Head-to-head vs TF-IDF RAG baseline:
   `scripts/bench_flux_vs_rag.py`.
-- v2 design: `docs/FLUXLM_V2_DESIGN.md` — finish `live.py` L0/L1/L2
+- v2 design: `docs/design/FLUXLM_V2_DESIGN.md` — finish `live.py` L0/L1/L2
   tiering, don't resurrect dict tables.
 - R69 knn extractive recall: two-stage retrieval + coverage rerank +
   merged-decode lift (`lg += knn_lift * log p_votes` for first
@@ -48,7 +48,7 @@ M1 packed-cell container format; deliberately small CPU-eager reference
 - **PARAMS** `.iq` — seeded tensors `{seed,shape}`.
 - **KNOBS** `.cond` — named scalar overlays.
 
-Design targets (`STRATA_M1_DESIGN.md`): ≥800 tok/s live, ~1–3k
+Design targets (`docs/design/STRATA_M1_DESIGN.md`): ≥800 tok/s live, ~1–3k
 predict-only via one CUDA graph, 100+ pages/s ingest.
 
 ## The rule going forward
