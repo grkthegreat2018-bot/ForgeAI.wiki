@@ -83,3 +83,17 @@ RoCo routing-confidence process supervision + selective regen ·
 Softpick sink-free softmax · KVSink fp16-sink check ·
 expert-subset steering · LightRNN/CORAL/NITP vocab options ·
 sleep-phase consolidation (SIESTA).
+
+**Rounds 2d+2e** (Q81–Q105 + T16–T20): DCCD draft-then-project
+structured decode (+24pts vs inline constraints) · Gram2Token
+GPU-native grammar masks · compiler-error→decode-mask repair ·
+HAX/CDSA joint-recall ceiling on SSMs + LSH+anchor fix · token-tax
+budget frontier + intent-aware anti-gaming · Sparse Delta Memory ·
+budget-aligned MCTS for self-play · MInference sparse prefill ·
+length-aware reward shaping · FoX forget gate · MoH head-experts ·
+cross-vocab drafting (OmniDraft/GRIFFIN — pending tokenizer check) ·
+pivot-aware relaxed verify · step-level speculation · head-mask task
+control · softmax-routing collapse/recovery (hedge anchor) · MossNet
+SSM-MoE · LD-MoLE LoRA routing · MoD-via-attention · CCE/Liger fused
+CE · RadixAttention audit · fused rejection sampling · min-p ·
+GammaTune/AdaEDL draft controllers.
