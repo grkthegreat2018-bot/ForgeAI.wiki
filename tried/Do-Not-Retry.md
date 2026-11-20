@@ -45,3 +45,22 @@ EAGLE-3 draft-head training · NVFP4 SM120 patched kernels ·
 DuoAttention per-head KV budget · R-CLA key · ROSA channel · REAP
 (needs a trained MoE first) · WINA gating · LIFT sparse-FT · PLE ·
 MoVA key · DSA indexer · zc-RMSNorm flags
+
+**2026-11-20 queue** (full detail `.devin/scratchpad_research_lacuna_r2.md`,
+55 items): mid-depth-scored SnapKV · ESP training-free MTP probing ·
+MTP+GatedLoRA post-train (B≥32 spec decode) · LoopSpec loop-depth
+drafting · aLoRA prefix-KV reuse · hedge capacity-law whitening ·
+CCR task-packed GRPO · Lite-PPO 2-trick · QAD for `_fq` consolidation ·
+SWARR locality analysis · SOPHIA state-conditioned loop-break ·
+GemLite/NVFP4 batched-GEMM split · FlashInfer hd256 decode ·
+TK2.0 megakernel · POD fused prefill+decode · CSV-Decode int8-shadow
+LM head · TransMLA · AQUA-KV · ReadKV progressive codes · MiSTiQ
+trellis-MX · DSA/MSA indexer · KDA V15 · LoLCATs linearize ·
+retrofitted-recurrence curriculum · ZigzagAttention · RLKV head probe ·
+MoR per-token depth · Net2Net depth growth · Scion/NorMuon/COAT ·
+Tequila/BITCOS/ParetoQ/Sherry · TTRL · AR3PO/DEPO/CROPI ·
+evolved-merge-coefficients.
+
+Superseded 📋 framing: DuoAttention → ZigzagAttention (layer-exclusive)
+or RLKV (GRPO-guided); DSA indexer → MSA per-GQA-group or DSV4.1
+LatentIndex; EAGLE-3 → MTP+GatedLoRA/SpecFormer for batch regime.
