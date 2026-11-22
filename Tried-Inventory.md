@@ -95,3 +95,37 @@ technique** â€” many entries are recorded dead ends with measured reasons.
 - **KV-ECQ probe**: real spark KV entropy lo 3.97 + hi 1.38 bits â†’
   ~3.0x lossless ceiling (57.3KBâ†’19.2KB per token). Parked: needs a
   GPU-side entropy coder; kvtc-style lossy needed beyond 3x.
+
+## 2026-11-21 Granite/probe round (Spark?Granite migration)
+
+**Shipped / confirmed:**
+- **INT4 KV cache** (Q6): packed nibbles, per-channel K + per-token V
+  scales, dequant-on-read in `PreAllocatedKVCache`. Granite CE +0.028
+  (~lossless), 3.9x cache memory, coherent greedy output. 2-bit KV is
+  dead (+1.64 dNLL); sink-exemption unneeded at >=4-bit.
+- **GRPO vocab-path chunking** (Q101): all logp/entropy/KL terms now
+  computed chunked from hidden states (`_skip_head` forward) — no more
+  materialized [B,T,100k+] logits. ~0.5–2.2 GB peak saved.
+- **BridgeKV anchor** (T6): MLA layer-0 `kv_down_proj` latent decodes to
+  token-id at 0.966 held-out via linear codebook; a single [512,512]
+  ridge corrector -> **0.978**. Layers 1-35 are fully contextualized
+  (~0 top1) — anchor on layer 0 ONLY.
+- **FlashInfer 0.7.5 on Windows/SM120** (Q18): JIT pipeline DOES work
+  after ~12 local patches (ninja paths, MSVC/CUDA13.1, link rule, header
+  type fixes). Prefill verified in granite geometry. Caveats: patches
+  live in site-packages; `single_decode` rejects granite group_size=5;
+  nccl dep unavailable; perf vs SDPA unmeasured.
+
+**Dead ends (both models):**
+- ESP mask-token drafting — predicts nothing (worse than zero-control).
+- Frozen-trunk LoopThink — fails equal-params AND equal-FLOPs audits;
+  context spend wins 20-70x. States undifferentiated (CKA?1.0).
+- Early-loop drafting — top1 agreement 0.08-0.33.
+
+**Bounds established:**
+- T17: granite GSM8K reasoning knee at ~256 gen tokens (EOSes 105-322,
+  tail ~5%); bigger budgets buy nothing ? rollout cap ~256-320.
+- T16: hybrid joint recall 100% at N<=128 pairs through ~8k ctx —
+  SSM/hybrid ceiling irrelevant at deployed scale.
+- T18: schema projection tax is large (69% of raw argmax steps
+  schema-invalid) ? DCCD two-pass mandatory-tier for tool calls.

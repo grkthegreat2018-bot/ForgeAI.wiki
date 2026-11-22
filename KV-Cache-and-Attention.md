@@ -25,10 +25,21 @@ crossings + every 32 steps + once forced after prefill.
 
 ## `PreAllocatedKVCache` — the production cache
 
-`forge/model/kv_cache.py`. O(1) append, INT8 quant option, and **R66
+`forge/model/kv_cache.py`. O(1) append, `quantize` ∈ `none`/`int8`/
+`int4`, and **R66
 tensor-position mode** (`pos_t`): `enable_tensor_pos`/`sync_tensor_pos`/
 `append_t` — `index_copy_` device-indexed writes, no python-int slicing.
 This is what makes decode capturable by CUDA graphs.
+
+**INT4 mode** (`quantize="int4"`, or `generate_text(kv_quantize="int4")`):
+packed nibbles, per-channel K scales (running absmax, requantizes on
+growth), per-token V scales, dequantized on read via `kv_slice()`.
+Granite-verified: CE 2.343→2.371 (+0.028, ~lossless), **3.9× cache
+memory cut** (168→43.5 MB at 2k ctx), greedy generation coherent.
+Caveat: quantized caches are rejected on the `pos_t`/CUDA-graph path
+(graphs need raw buffers). Note: the older `int8` option silently read
+raw ints as floats until the `kv_slice()` fix — use `int4` (commit
+`0a5c85e`).
 
 Under `pos_t`, GLA + GQA attention read the **full buffer** with future
 slots masked by `attention_bias`; `mask_buf` doubles as the `position_ids`
