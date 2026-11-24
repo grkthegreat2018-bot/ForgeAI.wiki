@@ -17,7 +17,7 @@ cross-domain param priors). Non-code domains exist: `cev_math_solver`
 
 OpenEvolve-style **program** evolution. `Target` files declare
 `SEED_CODE`/`REQUIRED`/`test(ns)`/`bench(ns)`/`METRIC`/`GOAL`. Proposers
-(`mut`/`mix`/`llm`/`basin`/`api`/`none`) emit candidates → free gates → isolated
+(`mut`/`mix`/`llm`/`basin`/`api`/`bes`/`none`) emit candidates → free gates → isolated
 eval (`_candidate_eval.py` subprocess or persistent `EvalPool` workers)
 → replicated verify → promote on verified win only.
 
@@ -38,6 +38,15 @@ free for training/eval between bursts. Reasoning teachers emit a
 `reasoning_content` channel wrapped in `<think>` and traced to
 `results/api_proposer_traces.jsonl` — a free reasoning-distillation
 corpus. `api_workers` parallel requests, transport via `curl.exe`.
+
+**BES proposer (`--proposer bes`, `forge/evolution/bes_proposer.py`)**:
+bidirectional-search proposals — a backward goal-decomposition pass asks
+the model for a bounded numbered sub-goal list (`bes_subgoals`, ≤8:
+contract, steps, edge cases, the metric-winning property), then a
+forward joint-solve pass emits ONE fenced program satisfying all of
+them. Wraps `LLMProposer` (same engine/LoRA/SEARCH machinery), so each
+proposal costs 2 gen passes; bursts batch both phases. Decompose
+failure degrades to a plain `llm` call.
 
 **Auto-targets**: `auto_targets.py` — `@self_improve` harvester →
 `targets/auto_*.py` specs from live production source; 12 functions
