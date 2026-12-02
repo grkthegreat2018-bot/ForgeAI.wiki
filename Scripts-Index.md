@@ -102,3 +102,8 @@ safetensors) Â· `truncate_meta_blobs.py` Â· `dl_qwen7b.py`.
 ## Research probes (spark RSI)
 
 `bench_spark_genmatrix.py` — decode-mode matrix (plain/BCG/batch/spec; B=32 ~919 tok/s) · `probe_spark_supervision.py` — 25-arm supervision probe (losses, ordering, distill, LR/rank/replay sweeps) · `probe_spark_proposer.py` — proposer-prompt variant probe (solvable-valid rate).
+
+## RSI self-play additions (2026-12-01)
+
+- `scripts/selfplay_bonsai.py` - managed Bonsai/llama-server AZR teacher pipeline: propose-only task-bank building, resumable solve-only batches, external-pool export, `<run>.STOP`, rich attempt logs, and automatic server cleanup. Recommended control settings: `--solver-effort medium --solver-max-tokens 3072`.
+- Student consumption: `python -m forge.self_play.infinite_loop --task-source external --external-task-pool <train-pool.json> --training-mode grpo --coding-eval-pool <frozen-eval-pool.json>`; train/eval pools must stay disjoint.

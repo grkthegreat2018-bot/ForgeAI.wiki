@@ -113,3 +113,9 @@ proposals (single-endpoint `api` proposer shipped; ensemble over the
 `forge/distillation` free-tier pool remains) · GemLite+HQQ proposer path
 · `sft_train --distill` implementation · LoftQ/QA-LoRA init · expanded
 auto-target coverage · AWQ/GPTQ-style `prequant_forge_quant` quality.
+
+## 2026-12 proposer-training correctness update
+
+- Canonical proposer-base resolution now lives in `forge/evolution/proposer_base.py`: explicit `--model`/`--base` wins, otherwise only Forge-native LFM3 checkpoints with `forge_convert.json` are valid defaults. Raw HF Qwen is never a silent LoRA-training fallback because trained adapter keys cannot hot-swap there.
+- `scripts/rsi_evolve.py` resolves the proposer base once before burning eval budget and passes the same artifact to `scripts/finetune_proposer.py`; LoRA hone mode requires conversion metadata rather than guessing HF key names.
+- SFT export now attributes each verified child to the actual evaluated parent (candidate-hash or embedded-current-best evidence), rejects cross-target parent collisions, and exports validity-DPO chosen/rejected rows beside positive SFT rows. Explicit per-row rewards are mean-normalized per output file/tag while legacy rows without rewards keep weight 1.0.

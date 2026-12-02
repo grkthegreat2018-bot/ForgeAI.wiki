@@ -267,3 +267,16 @@ lr 3e-3 forgets catastrophically — rollback required by design).
 Measured on spark_x26_1p7b / spark_sft_v9 (LoRA-r32, bs2): hardest-first **frontier** curriculum (--ft-curriculum frontier, new default) 0.566 vs 0.580 shuffled; warmup auto-clamped to `min(steps, max(2, steps//4))`; heldout still improving at 60 steps (no overfit upturn) � per-epoch budget is signal-limited, not overfit-limited. `--curriculum` was dead code until now (val-split + prefetcher shuffles destroyed ordering � fixed). Proposer: baseline prompt = 87.5%% solvable-valid; all prompt variants lost; `_DESC_HINT_BANK` deduplicated, logic/data_structures banks 5->10.
 
 Engine fixes (same round): `auto_activate` no longer probes free VRAM before the allocator settles (was silently capping KV at 64 tokens � starved >64-tok generation); SDPA bias `.contiguous()` at call sites fixes static-graph decode crash. Scale confirm: 512-row ord_hard 0.5438 vs 0.5467 shuffled @60 steps � frontier holds at 2x scale; B=32 gen ~913 tok/s.
+
+## Bonsai teacher bank + student GRPO (2026-12-01)
+
+The robust coding RSI path is now split into a teacher bank and a student loop:
+
+1. `scripts/selfplay_bonsai.py --mode propose` builds/extends a validated task bank while owning llama-server startup and cleanup.
+2. `--mode solve` resumes solver work in batches keyed by `(task, solver configuration)`; `<run>.STOP` and `--max-minutes` interrupt cooperatively without counting incomplete attempts as done.
+3. `--mode export-pool` writes external task pools. Keep train and frozen eval pools disjoint (`bonsai_task_pool_train.json` vs `bonsai_task_pool_eval.json`).
+4. `infinite_loop.py --task-source external --training-mode grpo` trains the student on-policy and gates promotion with `_coding_evaluate` pass-rate delta on the frozen coding pool, not the chat/QA fast_eval score.
+
+Measured control default: medium reasoning with 3072 solver tokens solved 37/50 fixed-harness banked tasks.
+
+Stability details: chat/API completions are parsed as replies rather than concatenated with few-shot prompts; verify-script string args are repr-escaped; correctness-only all-pass GRPO groups are dropped; dead-sample filtering applies unconditionally; ExGRPO replay snapshots write atomically; STOP-requested GRPO cleanup exits without orphan candidate checkpoints; checkpoint sidecars move/archive/delete with their weights; directory checkpoints weight-swap through inner `model.safetensors`.
