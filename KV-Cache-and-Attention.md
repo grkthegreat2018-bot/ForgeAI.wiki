@@ -44,9 +44,13 @@ raw ints as floats until the `kv_slice()` fix — use `int4` (commit
 **KVQ4/5/6** (`forge/quant/kvq.py`, openset-llm port): Hadamard-rotated
 Gaussian Lloyd-Max rows, true bit-packed storage (8 values in exactly
 `bits` bytes), fp32 least-squares row gains, dequantized by `kv_slice()`.
-Use through `generate_text(kv_quantize="kv5")` etc. This is packed-memory
-support, not yet direct low-bit attention — SDPA still sees dequantized
-K/V, so do not claim kernel-level KVQ speed.
+Use through `generate_text(kv_quantize="kv5")` etc. The preallocated path
+no longer emits duplicate dense functional `past_kv` presents for attention
+layers. Eager single-token decode can also opt into a bounded-chunk
+online-softmax reader with `FORGE_KVQ_DIRECT_ATTN=1` (unmasked /
+non-sliding-window / no-sink attention only). That torch-native path avoids
+materializing full K/V, but it is a memory-oriented fallback — do not claim
+kernel-level KVQ speed until a fused Triton/CUDA kernel exists.
 
 Under `pos_t`, GLA + GQA attention read the **full buffer** with future
 slots masked by `attention_bias`; `mask_buf` doubles as the `position_ids`
