@@ -50,7 +50,7 @@ inspired by SealKV; `FORGE_KVQ_CENTER=0` disables it). Use through
 no longer emits duplicate dense functional `past_kv` presents for attention
 layers. Eager single-token decode can also opt into a bounded-chunk
 online-softmax reader with `FORGE_KVQ_DIRECT_ATTN=1` (unmasked /
-non-sliding-window / no-sink attention only). Uncompiled batch-1
+non-sliding-window / no-sink attention only). CUDA uses an experimental Triton packed-row reader by default (FORGE_KVQ_TRITON=0 selects the torch fallback). Uncompiled batch-1
 `StandardDecoding` can also allocate a request-scoped eager KVQ cache with
 `FORGE_KVQ_CACHE=kv4|kv5|kv6`; this bypasses static-KV graphs and
 prefix-cache KV export. These torch-native paths avoid persistent dense K/V,
