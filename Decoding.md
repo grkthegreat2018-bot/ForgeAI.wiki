@@ -29,13 +29,26 @@ max-autotune, 1.5–3× launch-bound), `lookahead_gate.py` (2.6–7.9× block
 acceptance), `mtp.py` (`MTPHead`/`MTPTrainer`, MTP-D distill),
 `acceptance_losses.py` (EAL/WTV), `edit_decode.py` (CopySpan driver).
 
-## OpenSet adaptive depth (`mtp_selfspec`)
+## OpenSet adaptive depth + draft-vocabulary policy
 
 `spec_adapt.py` ports openset-llm patch 0005: sliding-window chain
 acceptance with a Beta prior, per-depth wall-clock EMA, linear cost
 extrapolation for unseen depths, hysteresis, and neighbour exploration.
 Depth 0 is a valid one-token target step. Knobs: `FORGE_SPEC_ADAPT` (0
 disables), `_MIN`, `_KAPPA`, `_W`, `_HYST`, `_EXPLORE`, `_ANCHOR`.
+
+The measured controller is enabled by default only for zero-draft-cost
+`mtp_selfspec`. `self_speculative_sparse` and `specbound` can use it with
+`FORGE_SPEC_ADAPT=1` or constructor `adaptive_depth=True`; otherwise they
+keep their historical fixed/bound adaptation.
+
+`mtp_selfspec` also supports X1-style restricted draft vocabularies:
+pass `draft_vocab` to `MTPSelfSpecDecoding` or point
+`FORGE_SPEC_DRAFT_VOCAB` at a JSON list / `{"token_ids": [...]}` file.
+When more than 20% of the most recent 64 committed tokens are outside
+that list, the restriction falls back for the round. Verification is
+always unrestricted, so output remains verification-decided.
+
 
 ## Spec-KV rollback invariant
 

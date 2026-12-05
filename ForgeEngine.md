@@ -65,14 +65,18 @@ removed from plumbing).
 **KV**: `use_kara_kv`, `use_moment_kv`, `use_kvpop`, `use_conf_kv`,
 `use_mosa` (27% ppl).
 
-**Prefix/scheduling**: `use_prefix_cache`, `use_chunked_prefill`,
+**Prefix/scheduling**: `use_prefix_cache`, `use_cost_aware_prefix_cache`
+(OpenSet checkpoint-pool eviction), `use_disk_prefix_cache` (sealed atomic
+resume, `FORGE_RESUME_DIR`), `use_chunked_prefill`,
 `use_hybrid_prefill`, `use_learned_prefix_cache` (18–47%), `use_hotprefix`,
 `use_unified_radix`, `use_triroute`, `use_corun`, `use_fastserve` (6.1×),
 `use_libra` (1.91×), `use_kairos`.
 
-**Speculative ext**: `use_adaptive_spec` (up to 4.9× code), `use_suffix_spec`,
-`use_peagle` (1.69× over EAGLE-3), `use_lookahead_gate` (2.6–7.9×),
-`use_faser`.
+**Speculative/resource ext**: `use_adaptive_spec` (up to 4.9× code),
+`use_suffix_spec`, `use_peagle` (1.69× over EAGLE-3),
+`use_lookahead_gate` (2.6–7.9×), `use_faser`, `use_resource_policy`
+(OpenSet low-memory/context speculation guard; `FORGE_SPEC_FORCE=1`
+overrides, `engine.resource_policy_report()` exposes the decision).
 
 **Position**: `use_jet_long` (128K zero-shot), `use_rope_id`, `use_lerope`
 (3.4% compute), `use_lampe`.
