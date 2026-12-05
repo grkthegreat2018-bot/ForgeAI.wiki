@@ -23,7 +23,8 @@ registered (beam exists only in `test_time_scaling.py`).
 | `uno` (`decoding/uno.py`) | Psi-Spec block decoding, pluggable proposer (default Ngram), entropy-bounded stop, greedy bit-exact | wired |
 
 Supporting modules: `adaptive_speculative.py` (n-gram+EAGLE-3, up to 4.9×
-code), `suffix_decoding.py` (suffix-tree, 1.5–2× repetitive),
+code), `suffix_decoding.py` (incremental bounded suffix trie with exact
+frequency voting and recency tie-breaks, 1.5–2× repetitive),
 `peagle.py` (1.05–1.69× over EAGLE-3), `megakernel.py` (whole-step graph +
 max-autotune, 1.5–3× launch-bound), `lookahead_gate.py` (2.6–7.9× block
 acceptance), `mtp.py` (`MTPHead`/`MTPTrainer`, MTP-D distill),
