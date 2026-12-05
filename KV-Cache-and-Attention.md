@@ -48,9 +48,12 @@ Use through `generate_text(kv_quantize="kv5")` etc. The preallocated path
 no longer emits duplicate dense functional `past_kv` presents for attention
 layers. Eager single-token decode can also opt into a bounded-chunk
 online-softmax reader with `FORGE_KVQ_DIRECT_ATTN=1` (unmasked /
-non-sliding-window / no-sink attention only). That torch-native path avoids
-materializing full K/V, but it is a memory-oriented fallback — do not claim
-kernel-level KVQ speed until a fused Triton/CUDA kernel exists.
+non-sliding-window / no-sink attention only). Uncompiled batch-1
+`StandardDecoding` can also allocate a request-scoped eager KVQ cache with
+`FORGE_KVQ_CACHE=kv4|kv5|kv6`; this bypasses static-KV graphs and
+prefix-cache KV export. These torch-native paths avoid persistent dense K/V,
+but they are memory-oriented fallbacks — do not claim kernel-level KVQ speed
+until a fused Triton/CUDA kernel exists.
 
 Under `pos_t`, GLA + GQA attention read the **full buffer** with future
 slots masked by `attention_bias`; `mask_buf` doubles as the `position_ids`
