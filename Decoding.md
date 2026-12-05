@@ -49,6 +49,18 @@ When more than 20% of the most recent 64 committed tokens are outside
 that list, the restriction falls back for the round. Verification is
 always unrestricted, so output remains verification-decided.
 
+## OpenSet X2 serial prefill (partial)
+
+`FORGE_X2_SERIAL_PREFILL=1` (or `LLAMA_X2_SERIAL_PREFILL=1`) makes
+`BatchedDecoding` prefill each stream as an isolated batch-1 forward and
+then left-pack the resulting attention K/V into the shared decode batch.
+This preserves isolated-prefill semantics when prompts share a decode
+window. It currently supports pure `GroupedQueryAttention` models only;
+conv/SSM/KDA/GDN2 recurrent-state models fail loudly in this mode.
+Static-KV CUDA graph prefill is bypassed, and decode still uses normal
+batched PyTorch kernels — this is a semantic isolation port, not a claim of
+OpenSet's exact AVX multistream byte equivalence or a throughput win.
+
 
 ## Spec-KV rollback invariant
 
