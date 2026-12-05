@@ -15,7 +15,7 @@ registered (beam exists only in `test_time_scaling.py`).
 | `medusa` | parallel heads predict t+1…t+4 (`decoding/medusa.py`, `MedusaTrainer`) | doc: 2–3× |
 | `dspark` | semi-AR: parallel heads + GRU bias + confidence head + hw-aware verify len (`decoding/dspark.py`, arXiv 2607.05147) | wired, ~3× |
 | `eagle3` | feature-level draft on low/mid/high hiddens, fused 3d→d, dynamic draft tree (`decoding/eagle.py`) | doc: 3–5× |
-| `mtp_selfspec` | checkpoint MTP heads; 7 draft tokens, 0.95 thr, 0.10 draft ratio | comment: 5.37× on RTX 5070 + LFM2.5-1.2B |
+| `mtp_selfspec` | checkpoint MTP heads; OpenSet-style measured adaptive depth (`forge/decoding/spec_adapt.py`) chooses 0..k per round; verification still decides output | adaptive controller live; prior fixed-depth comment: 5.37× on RTX 5070 + LFM2.5-1.2B |
 | `self_speculative_sparse` | same model drafts w/ sparse attn, full-verify | live |
 | `specbound` | early-exit draft + full-model verify; greedy bit-identity | wired |
 | `dola` | early-vs-final layer logit contrast | live |
@@ -28,6 +28,14 @@ code), `suffix_decoding.py` (suffix-tree, 1.5–2× repetitive),
 max-autotune, 1.5–3× launch-bound), `lookahead_gate.py` (2.6–7.9× block
 acceptance), `mtp.py` (`MTPHead`/`MTPTrainer`, MTP-D distill),
 `acceptance_losses.py` (EAL/WTV), `edit_decode.py` (CopySpan driver).
+
+## OpenSet adaptive depth (`mtp_selfspec`)
+
+`spec_adapt.py` ports openset-llm patch 0005: sliding-window chain
+acceptance with a Beta prior, per-depth wall-clock EMA, linear cost
+extrapolation for unseen depths, hysteresis, and neighbour exploration.
+Depth 0 is a valid one-token target step. Knobs: `FORGE_SPEC_ADAPT` (0
+disables), `_MIN`, `_KAPPA`, `_W`, `_HYST`, `_EXPLORE`, `_ANCHOR`.
 
 ## Spec-KV rollback invariant
 

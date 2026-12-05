@@ -26,7 +26,7 @@ crossings + every 32 steps + once forced after prefill.
 ## `PreAllocatedKVCache` — the production cache
 
 `forge/model/kv_cache.py`. O(1) append, `quantize` ∈ `none`/`int8`/
-`int4`, and **R66
+`int4`/`kv4`/`kv5`/`kv6`, and **R66
 tensor-position mode** (`pos_t`): `enable_tensor_pos`/`sync_tensor_pos`/
 `append_t` — `index_copy_` device-indexed writes, no python-int slicing.
 This is what makes decode capturable by CUDA graphs.
@@ -40,6 +40,13 @@ Caveat: quantized caches are rejected on the `pos_t`/CUDA-graph path
 (graphs need raw buffers). Note: the older `int8` option silently read
 raw ints as floats until the `kv_slice()` fix — use `int4` (commit
 `0a5c85e`).
+
+**KVQ4/5/6** (`forge/quant/kvq.py`, openset-llm port): Hadamard-rotated
+Gaussian Lloyd-Max rows, true bit-packed storage (8 values in exactly
+`bits` bytes), fp32 least-squares row gains, dequantized by `kv_slice()`.
+Use through `generate_text(kv_quantize="kv5")` etc. This is packed-memory
+support, not yet direct low-bit attention — SDPA still sees dequantized
+K/V, so do not claim kernel-level KVQ speed.
 
 Under `pos_t`, GLA + GQA attention read the **full buffer** with future
 slots masked by `attention_bias`; `mask_buf` doubles as the `position_ids`
@@ -82,7 +89,13 @@ bit-identical): eager-KV ~39 → compiled-functional 598 →
 
 - `LRUPrefixCache` — bounded dict (default 64 entries).
 - `ChunkedPrefixCache` — LMCache port: 256-token chunks, rolling hash,
-  longest-prefix match incl. partial hits, token-equality verified.
+  longest-prefix match incl. partial hits, token-equality verified. Optional
+  OpenSet-style cost-aware eviction via `use_cost_aware_prefix_cache=True`.
+- `DiskResumeChunkedPrefixCache` — opt-in OpenSet-style agent-loop resume:
+  atomic tmp+rename state files, `RSMSEAL1` trailer, payload token reverify,
+  model/env fingerprinting, and chunk-boundary aliases. Enable with
+  `use_prefix_cache=True, use_disk_prefix_cache=True`; `FORGE_RESUME_DIR`
+  overrides `.devin/prefix_resume`.
 - `LearnedPrefixCache` — ML-guided eviction (`use_learned_prefix_cache`).
 - `use_hotprefix` — hotness-aware GPU/CPU promotion; `use_unified_radix` —
   HiCache-style L1/L2/L3 radix tree.
