@@ -13,6 +13,7 @@ Decode runs on per-layer `past_kv` tensors **directly**. ~30 registered
 | `anchor` | anchor-token retention + eviction | decode-live |
 | `metakv` | learned/meta eviction policy | decode-live |
 | `flux` | flux-scored compaction | decode-live |
+| `kvsquared` | KV² selective-reconstruction compression (arXiv:2610.03198 port): KeyDiff proxy selects reconstruction queries per chunk, replay attention decides eviction; `adaptive=True` entropy-reallocates the query budget; stage-2 replay hook pending engine wiring | dormant |
 | `standard` `paged` `rotorquant` `hadamard_int4` `compressed` `streaming` `snapkv` `snapkv_4bit` `paged_eviction` `xquant` `cpu_offload` `s4r` `hqe_kv` + ~15 more | selectable caches / bookkeeping | mostly `decode_live: False` |
 
 Dormant exact-memory paths also registered but never called by decode:

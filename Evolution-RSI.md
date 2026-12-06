@@ -119,3 +119,24 @@ auto-target coverage · AWQ/GPTQ-style `prequant_forge_quant` quality.
 - Canonical proposer-base resolution now lives in `forge/evolution/proposer_base.py`: explicit `--model`/`--base` wins, otherwise only Forge-native LFM3 checkpoints with `forge_convert.json` are valid defaults. Raw HF Qwen is never a silent LoRA-training fallback because trained adapter keys cannot hot-swap there.
 - `scripts/rsi_evolve.py` resolves the proposer base once before burning eval budget and passes the same artifact to `scripts/finetune_proposer.py`; LoRA hone mode requires conversion metadata rather than guessing HF key names.
 - SFT export now attributes each verified child to the actual evaluated parent (candidate-hash or embedded-current-best evidence), rejects cross-target parent collisions, and exports validity-DPO chosen/rejected rows beside positive SFT rows. Explicit per-row rewards are mean-normalized per output file/tag while legacy rows without rewards keep weight 1.0.
+## 2026-12-05 gate-audit update: metric regressions + editor probe
+
+Audit found replicated verify, noise-aware margins, isolated promotion
+evals, and the regression ratchet already in place — the missing halves
+were granularity and editor/target separation:
+
+- **Per-metric repair/regression tracking** (code_evolve.py): the
+  _verified gate now collects per-rep metric dicts for both sides;
+  metric_deltas() flags any key moving >5% with heuristic polarity
+  (higher-better vs lower-better by name). Win insights and logs carry
+  egress:/epair: key lists — a promotion trading memory or accuracy
+  for the target metric is now visible in the ledger instead of hidden
+  inside a single scalar.
+- **Editor-vs-target separation** (self_play/infinite_loop.py): the
+  Gödel-guard. A frozen 4-seed _EDITOR_PROBE scores each epoch
+  candidate's ability to emit parseable task proposals (greedy =>
+  deterministic given weights), parsed through the canonical
+  _parse_proposal on a stub host so curriculum state is untouched.
+  editor_score/editor_trajectory land in status.json beside the
+  capability probe — editor regressions are visible even when task
+  scores keep rising.
