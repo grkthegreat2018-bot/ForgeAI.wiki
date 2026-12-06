@@ -19,6 +19,17 @@ a first-class citizen on the 12 GB card — not a fallback.
 | SpinQuant | Hadamard rotation | — | key only |
 | WANDA | pruning | — | not implemented |
 
+## NVFP4 on sm_120 — measured caveat (2026-12 research digest F)
+
+RTX 5090 measurements: even on the native cutlass FP4 path, NVFP4 is
+**slower than AWQ int4 at every batch size** (100 vs 150 tok/s b1,
+801 vs 1188 b8, 3321 vs 3937 b32) and slightly worse quality (GSM8K
+86.6 vs 88.4). FP8 sits between. W4A16/AWQ remains the de-facto
+consumer-Blackwell standard until FP4 kernels mature. Additional trap:
+on vLLM 0.24 ModelOpt NVFP4 can silently fall back to Marlin
+weight-only — same format name, different machine; always log kernel
+selection before trusting NVFP4 numbers. CHALICE (arXiv:2612.04850)
+hardware-legal FP4 PTQ is the quality-side candidate to revisit.
 ## ForgeQuant (`forge/quant/forge_quant.py`, `scripts/prequant_forge_quant.py`)
 
 - Packed `*_fq` dirs: `dense_packed`/`sparse_packed` → `ForgeQuantLinear`
