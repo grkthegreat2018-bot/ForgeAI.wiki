@@ -18,17 +18,17 @@ technique** â€” many entries are recorded dead ends with measured reasons.
 
 | Page | Covers |
 |---|---|
-| [[Rounds-32-48]] | quant / KV / stability / adapters era |
-| [[Rounds-49-70]] | frontier arch, FluxLM, static graphs |
-| [[EXP-1-Architecture]] | 11 controlled experiments on Qwen2.5-0.5B |
-| [[FluxLM-Channels]] | ~25 memory families: wins + dead ends |
-| [[Quant-Attempts]] | AWQFP4 champion â†’ sub-2-bit dead ends |
+| Rounds-32-48 *(page pending)* | quant / KV / stability / adapters era |
+| Rounds-49-70 *(page pending)* | frontier arch, FluxLM, static graphs |
+| EXP-1-Architecture *(page pending)* | 11 controlled experiments on Qwen2.5-0.5B |
+| FluxLM-Channels *(page pending)* | ~25 memory families: wins + dead ends |
+| Quant-Attempts *(page pending)* | AWQFP4 champion â†’ sub-2-bit dead ends |
 | [[KV-Strategies]] | 31 registered, 4 live |
-| [[Decode-Attempts]] | spec paths, graph attempts, 58 `use_*` flags |
-| [[Training-and-Adapters]] | 7 adapter families, optimizers, RL, landed fixes |
-| [[Model-Ports]] | 5 shipped, 1 shelved, 1 on hold |
-| [[Reverts-and-Postmortems]] | bad promotions + lessons from external failures |
-| [[Do-Not-Retry]] | shortlist + revisit conditions |
+| Decode-Attempts *(page pending)* | spec paths, graph attempts, 58 `use_*` flags |
+| Training-and-Adapters *(page pending)* | 7 adapter families, optimizers, RL, landed fixes |
+| Model-Ports *(page pending)* | 5 shipped, 1 shelved, 1 on hold |
+| Reverts-and-Postmortems *(page pending)* | bad promotions + lessons from external failures |
+| Do-Not-Retry *(page pending â€” shortlist inline below)* | revisit conditions |
 
 ## Do-not-retry shortlist (the TL;DR)
 
@@ -104,12 +104,12 @@ technique** â€” many entries are recorded dead ends with measured reasons.
   (~lossless), 3.9x cache memory, coherent greedy output. 2-bit KV is
   dead (+1.64 dNLL); sink-exemption unneeded at >=4-bit.
 - **GRPO vocab-path chunking** (Q101): all logp/entropy/KL terms now
-  computed chunked from hidden states (`_skip_head` forward) — no more
-  materialized [B,T,100k+] logits. ~0.5–2.2 GB peak saved.
+  computed chunked from hidden states (`_skip_head` forward) ï¿½ no more
+  materialized [B,T,100k+] logits. ~0.5ï¿½2.2 GB peak saved.
 - **BridgeKV anchor** (T6): MLA layer-0 `kv_down_proj` latent decodes to
   token-id at 0.966 held-out via linear codebook; a single [512,512]
   ridge corrector -> **0.978**. Layers 1-35 are fully contextualized
-  (~0 top1) — anchor on layer 0 ONLY.
+  (~0 top1) ï¿½ anchor on layer 0 ONLY.
 - **FlashInfer 0.7.5 on Windows/SM120** (Q18): JIT pipeline DOES work
   after ~12 local patches (ninja paths, MSVC/CUDA13.1, link rule, header
   type fixes). Prefill verified in granite geometry. Caveats: patches
@@ -117,15 +117,15 @@ technique** â€” many entries are recorded dead ends with measured reasons.
   nccl dep unavailable; perf vs SDPA unmeasured.
 
 **Dead ends (both models):**
-- ESP mask-token drafting — predicts nothing (worse than zero-control).
-- Frozen-trunk LoopThink — fails equal-params AND equal-FLOPs audits;
+- ESP mask-token drafting ï¿½ predicts nothing (worse than zero-control).
+- Frozen-trunk LoopThink ï¿½ fails equal-params AND equal-FLOPs audits;
   context spend wins 20-70x. States undifferentiated (CKA?1.0).
-- Early-loop drafting — top1 agreement 0.08-0.33.
+- Early-loop drafting ï¿½ top1 agreement 0.08-0.33.
 
 **Bounds established:**
 - T17: granite GSM8K reasoning knee at ~256 gen tokens (EOSes 105-322,
   tail ~5%); bigger budgets buy nothing ? rollout cap ~256-320.
-- T16: hybrid joint recall 100% at N<=128 pairs through ~8k ctx —
+- T16: hybrid joint recall 100% at N<=128 pairs through ~8k ctx ï¿½
   SSM/hybrid ceiling irrelevant at deployed scale.
 - T18: schema projection tax is large (69% of raw argmax steps
   schema-invalid) ? DCCD two-pass mandatory-tier for tool calls.
