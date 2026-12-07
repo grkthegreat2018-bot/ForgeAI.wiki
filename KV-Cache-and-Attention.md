@@ -37,7 +37,7 @@ and chunked prefill.
 Compressed-cache position correctness: eviction no longer rewinds RoPE time.
 Surviving K tensors carry `_forge_logical_len` metadata, incremented during
 decode concatenation. Initial one-seed needle smoke on LFM3 1.7B at ctx 1024
-(depths 0.1/0.5/0.9, budgets 2/5/10%): standard 9/9 exact hits, kvsquared 2/9,
+(depths 0.1/0.5/0.9, budgets 2/5/10%): standard 9/9 exact hits, snapkv 5/9 and kvsquared 3/9 with span-aware/query-aware scoring (was 1/9 and 2/9),
 snapkv 1/9 — harness validation only, not a broad quality claim.
 
 ## `PreAllocatedKVCache` — the production cache
