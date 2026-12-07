@@ -6,7 +6,7 @@ actually invokes the cache's append/get/compaction; **dormant** means the
 strategy builds a bookkeeping object the decode loop never calls — kept for
 R&D, `info()` reports `decode_live: False`.
 
-## Decode-live (6)
+## Decode-live (7)
 
 | Strategy | Mechanism |
 |---|---|
@@ -16,6 +16,7 @@ R&D, `info()` reports `decode_live: False`.
 | `metakv` | learned/meta eviction policy |
 | `flux` | flux-scored compaction |
 | `kvsquared` | KV² selective reconstruction with shared-position multi-layer eviction and zero-forward-pass activation replay |
+| `snapkv` | observation-window prefill compaction through `compact_past_kv`, using exact activation-replay attention when available |
 
 Live seam: `compact_past_kv(past_kv)` — compacts `(k, v)` tuple entries only;
 dict SSM/conv state passes through untouched.
@@ -24,7 +25,7 @@ dict SSM/conv state passes through untouched.
 
 | Strategy | Mechanism |
 |---|---|
-| `snapkv` / `snapkv_4bit` | observation-window attention eviction |
+| `snapkv_4bit` | observation-window attention eviction + quantization bookkeeping |
 | `kvzip` | KVzip reconstruction scoring |
 | `xquant` | cross-layer quantized cache |
 | `2bit` | 2-bit KV quantization |
@@ -57,16 +58,26 @@ dict SSM/conv state passes through untouched.
 
 ## Count honesty
 
-"32 strategies" in older docs oversells: only the 6 live entries affect
+"32 strategies" in older docs oversells: only the 7 live entries affect
 decoding. The rest are registered, constructible, info-honest bookkeeping
 objects awaiting either engine wiring or a measured reason to promote them.
 
 `kvsquared` promotion detail: normal and chunked prefill install one-shot
-activation capture only for prompts that will compact. Stage-2 queries are
+activation capture only for prompts that will compact; production
+`StandardDecoding` prefill is wired too. Stage-2 queries are
 regenerated exactly from captured layer inputs (projection + qk-norm + RoPE
 + scale; no second model forward), shared survivor positions are applied to
 all attention layers, and non-attention conv/SSM state passes through.
 Capture is pinned-CPU by default (`FORGE_KV2_ACT_CAPTURE=cpu|gpu|off`,
 `FORGE_KV2_ACT_MAX_MB`, default 2048MB) and is consumed/freed on first
-compaction; later compactions use KeyDiff-only scoring. Remaining promotion
-gate: measured needle/RULER comparison vs `snapkv` at 2–10% budgets.
+compaction; later compactions use KeyDiff-only scoring.
+
+Compressed-cache position correctness: physical eviction no longer rewinds
+RoPE time. Surviving K tensors carry _forge_logical_len metadata and
+decode increments it per token, so newly generated keys keep the original
+positions of the uncompacted stream.
+
+Initial needle smoke (scripts/bench_kv_needle.py, LFM3 1.7B, ctx 1024,
+depths 0.1/0.5/0.9, budgets 2/5/10%, one seed): standard 9/9 exact hits,
+kvsquared 2/9, snapkv 1/9. This is harness validation, not a
+paper-quality result; broader seeds/contexts are still required.

@@ -14,7 +14,8 @@ Decode runs on per-layer `past_kv` tensors **directly**. ~30 registered
 | `metakv` | learned/meta eviction policy | decode-live |
 | `flux` | flux-scored compaction | decode-live |
 | `kvsquared` | KV² selective-reconstruction compression: shared-position multi-layer eviction; zero-forward-pass stage-2 replay from captured prefill activations | decode-live |
-| `standard` `paged` `rotorquant` `hadamard_int4` `compressed` `streaming` `snapkv` `snapkv_4bit` `paged_eviction` `xquant` `cpu_offload` `s4r` `hqe_kv` + ~15 more | selectable caches / bookkeeping | mostly `decode_live: False` |
+| `snapkv` | observation-window prefill compaction using exact activation-replay attention when available | decode-live |
+| `standard` `paged` `rotorquant` `hadamard_int4` `compressed` `streaming` `snapkv_4bit` `paged_eviction` `xquant` `cpu_offload` `s4r` `hqe_kv` + ~15 more | selectable caches / bookkeeping | mostly `decode_live: False` |
 
 Dormant exact-memory paths also registered but never called by decode:
 `ResidualStreamCache`, `CaptureKVCache`, `XQuantKVCache` (rematerialize),
@@ -30,6 +31,14 @@ inputs, rebuild stage-2 queries exactly through q projection, qk-norm, RoPE
 and scaling (no second model forward), apply one survivor set across all
 attention layers, then free the capture. Storage is pinned CPU by default:
 `FORGE_KV2_ACT_CAPTURE=cpu|gpu|off`, `FORGE_KV2_ACT_MAX_MB=2048`.
+Production `StandardDecoding` prefill is wired as well as engine `_prefill`
+and chunked prefill.
+
+Compressed-cache position correctness: eviction no longer rewinds RoPE time.
+Surviving K tensors carry `_forge_logical_len` metadata, incremented during
+decode concatenation. Initial one-seed needle smoke on LFM3 1.7B at ctx 1024
+(depths 0.1/0.5/0.9, budgets 2/5/10%): standard 9/9 exact hits, kvsquared 2/9,
+snapkv 1/9 — harness validation only, not a broad quality claim.
 
 ## `PreAllocatedKVCache` — the production cache
 
