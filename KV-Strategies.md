@@ -88,9 +88,14 @@ full-attention layers only (FORGE_KV_SWA_SCORE=exclude; `causal` and
 "correct" but cost 10-12 needle hits: SWA layers' in-window attention pulls
 the shared budget toward tokens the protected tail already covers.
 
+Scoring: replay importance keeps each key's strongest head
+(FORGE_KV_HEAD_AGG=max — a shared-survivor analogue of HeadKV/Ada-KV
+head-level budgets), and generated-token KeyDiff scores are quantile-mapped
+onto the exact attention-mass scale before ranking (FORGE_KV_PROXY_QMAP=1).
+
 Needle bench (scripts/bench_kv_needle.py, LFM3 1.7B, seeds 23+31, ctx
 1024+2048, depths 0.1/0.5/0.9, budgets 2/5/10%): standard 36/36, snapkv
-28/36, kvsquared 23/36; the 2% budget is the remaining weak cell.
-Teacher-forced fidelity (scripts/bench_kv_fidelity.py, KL vs standard at
-10% budget): snapkv 1.64, kvsquared 1.70 nats (was 2.13 / 2.11 before the
-SWA fixes). Harness evidence on one model, not a paper-quality claim.
+29/36, kvsquared 25/36; the 2% budget is the remaining weak cell.
+Teacher-forced fidelity (scripts/bench_kv_fidelity.py, 8 docs x 128
+tokens, KL vs standard at 5%/10% budget): snapkv 2.36/1.56, kvsquared
+2.37/1.56 nats. Harness evidence on one model, not a paper-quality claim.
