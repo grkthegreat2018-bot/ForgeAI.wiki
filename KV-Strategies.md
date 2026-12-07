@@ -80,9 +80,17 @@ a contiguous-span survivor prior by default (FORGE_KV_SPAN_RADIUS=1,
 FORGE_KV_SPAN_ALPHA=1.0). KV2 blends broad reconstruction with terminal
 query attention (FORGE_KV2_QUERY_TAIL=1, weight default 0.65).
 
-Needle smoke (scripts/bench_kv_needle.py, LFM3 1.7B, ctx 1024, depths
-0.1/0.5/0.9, budgets 2/5/10%, one seed): standard 9/9 exact hits. With
-span-aware scoring and query-aware KV2, snapkv improved to 6/9 and
-kvsquared to 5/9 (snapkv 3/3 and kvsquared 2/3 at 5%, both 3/3 at 10%;
-both 0/3 at 2%). This is harness evidence, not a paper-quality result; retention can
-still be necessary-but-insufficient for correct copying.
+Sliding-window layers (LFM3: 5 of 11 attention layers, W=256): the decode
+SWA mask measures distance in logical stream time through `_forge_positions`
+(FORGE_KV_SWA_LOGICAL_MASK=1), and survivor importance is scored by
+full-attention layers only (FORGE_KV_SWA_SCORE=exclude; `causal` and
+`window` remain as ablations). Faithfully windowed SWA replay looked
+"correct" but cost 10-12 needle hits: SWA layers' in-window attention pulls
+the shared budget toward tokens the protected tail already covers.
+
+Needle bench (scripts/bench_kv_needle.py, LFM3 1.7B, seeds 23+31, ctx
+1024+2048, depths 0.1/0.5/0.9, budgets 2/5/10%): standard 36/36, snapkv
+28/36, kvsquared 23/36; the 2% budget is the remaining weak cell.
+Teacher-forced fidelity (scripts/bench_kv_fidelity.py, KL vs standard at
+10% budget): snapkv 1.64, kvsquared 1.70 nats (was 2.13 / 2.11 before the
+SWA fixes). Harness evidence on one model, not a paper-quality claim.
