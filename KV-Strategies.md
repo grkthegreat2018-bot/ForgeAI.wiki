@@ -6,7 +6,7 @@ actually invokes the cache's append/get/compaction; **dormant** means the
 strategy builds a bookkeeping object the decode loop never calls — kept for
 R&D, `info()` reports `decode_live: False`.
 
-## Decode-live (5)
+## Decode-live (6)
 
 | Strategy | Mechanism |
 |---|---|
@@ -15,6 +15,7 @@ R&D, `info()` reports `decode_live: False`.
 | `anchor` | anchor-token retention + eviction |
 | `metakv` | learned/meta eviction policy |
 | `flux` | flux-scored compaction |
+| `kvsquared` | KV² selective reconstruction with shared-position multi-layer eviction and zero-forward-pass activation replay |
 
 Live seam: `compact_past_kv(past_kv)` — compacts `(k, v)` tuple entries only;
 dict SSM/conv state passes through untouched.
@@ -23,7 +24,6 @@ dict SSM/conv state passes through untouched.
 
 | Strategy | Mechanism |
 |---|---|
-| `kvsquared` | KV² selective reconstruction (arXiv:2610.03198 port, 2026-12-06): KeyDiff proxy picks per-chunk reconstruction queries, replay attention scores eviction; `adaptive=True` entropy-reallocates query budget; `activation_replay_fn` regenerates queries exactly from captured prefill activations — zero-forward-pass stage 2. Pending engine prefill wiring. |
 | `snapkv` / `snapkv_4bit` | observation-window attention eviction |
 | `kvzip` | KVzip reconstruction scoring |
 | `xquant` | cross-layer quantized cache |
@@ -57,8 +57,16 @@ dict SSM/conv state passes through untouched.
 
 ## Count honesty
 
-"32 strategies" in older docs oversells: only the 5 live entries affect
+"32 strategies" in older docs oversells: only the 6 live entries affect
 decoding. The rest are registered, constructible, info-honest bookkeeping
 objects awaiting either engine wiring or a measured reason to promote them.
-Promotion path: needle/RULER-style benchmark vs `snapkv` baseline at 2–10%
-budgets, then wire into the `compact_past_kv` seam.
+
+`kvsquared` promotion detail: normal and chunked prefill install one-shot
+activation capture only for prompts that will compact. Stage-2 queries are
+regenerated exactly from captured layer inputs (projection + qk-norm + RoPE
++ scale; no second model forward), shared survivor positions are applied to
+all attention layers, and non-attention conv/SSM state passes through.
+Capture is pinned-CPU by default (`FORGE_KV2_ACT_CAPTURE=cpu|gpu|off`,
+`FORGE_KV2_ACT_MAX_MB`, default 2048MB) and is consumed/freed on first
+compaction; later compactions use KeyDiff-only scoring. Remaining promotion
+gate: measured needle/RULER comparison vs `snapkv` at 2–10% budgets.

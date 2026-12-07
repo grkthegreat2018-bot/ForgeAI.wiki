@@ -13,7 +13,7 @@ Decode runs on per-layer `past_kv` tensors **directly**. ~30 registered
 | `anchor` | anchor-token retention + eviction | decode-live |
 | `metakv` | learned/meta eviction policy | decode-live |
 | `flux` | flux-scored compaction | decode-live |
-| `kvsquared` | KV² selective-reconstruction compression (arXiv:2610.03198 port): KeyDiff proxy selects reconstruction queries per chunk, replay attention decides eviction; `adaptive=True` entropy-reallocates the query budget; stage-2 replay hook pending engine wiring | dormant |
+| `kvsquared` | KV² selective-reconstruction compression: shared-position multi-layer eviction; zero-forward-pass stage-2 replay from captured prefill activations | decode-live |
 | `standard` `paged` `rotorquant` `hadamard_int4` `compressed` `streaming` `snapkv` `snapkv_4bit` `paged_eviction` `xquant` `cpu_offload` `s4r` `hqe_kv` + ~15 more | selectable caches / bookkeeping | mostly `decode_live: False` |
 
 Dormant exact-memory paths also registered but never called by decode:
@@ -23,6 +23,13 @@ Dormant exact-memory paths also registered but never called by decode:
 Compaction semantics: compacts `(k, v)` tuple entries only — dict SSM/conv
 state passes through untouched. Throttle: `compact_over` watermark
 crossings + every 32 steps + once forced after prefill.
+
+`kvsquared` activation replay: normal and chunked prefill install one-shot
+hooks only when the prompt will compact. The hooks capture attention-layer
+inputs, rebuild stage-2 queries exactly through q projection, qk-norm, RoPE
+and scaling (no second model forward), apply one survivor set across all
+attention layers, then free the capture. Storage is pinned CPU by default:
+`FORGE_KV2_ACT_CAPTURE=cpu|gpu|off`, `FORGE_KV2_ACT_MAX_MB=2048`.
 
 ## `PreAllocatedKVCache` — the production cache
 
