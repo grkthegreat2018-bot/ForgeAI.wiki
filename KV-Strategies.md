@@ -77,12 +77,12 @@ RoPE time. Surviving K tensors carry _forge_logical_len and
 _forge_positions; decode increments logical time and repeated compaction
 maps physical slots back to original stream positions. Copy retrieval uses
 a contiguous-span survivor prior by default (FORGE_KV_SPAN_RADIUS=1,
-FORGE_KV_SPAN_ALPHA=0.35). KV2 blends broad reconstruction with terminal
+FORGE_KV_SPAN_ALPHA=1.0). KV2 blends broad reconstruction with terminal
 query attention (FORGE_KV2_QUERY_TAIL=1, weight default 0.65).
 
 Needle smoke (scripts/bench_kv_needle.py, LFM3 1.7B, ctx 1024, depths
 0.1/0.5/0.9, budgets 2/5/10%, one seed): standard 9/9 exact hits. With
-span-aware scoring and query-aware KV2, snapkv improved to 5/9 and
-kvsquared to 3/9 (snapkv 3/3 at 5%, kvsquared 3/3 at 10%; both 0/3 at
-2%). This is harness evidence, not a paper-quality result; retention can
+span-aware scoring and query-aware KV2, snapkv improved to 6/9 and
+kvsquared to 5/9 (snapkv 3/3 and kvsquared 2/3 at 5%, both 3/3 at 10%;
+both 0/3 at 2%). This is harness evidence, not a paper-quality result; retention can
 still be necessary-but-insufficient for correct copying.
