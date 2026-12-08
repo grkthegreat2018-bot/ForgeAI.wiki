@@ -1,6 +1,6 @@
 ﻿# ForgeAI
 
-**Local-first LLM research stack for a single RTX 5070 / 12 GB box** â€” weight
+**Local-first LLM research stack for a single RTX 5070 / 12 GB box** — weight
 porting, a 44+ key KeyStack conversion system (MLA, MoE, BitNet, KV
 compression, speculative decoding, knowledge packs), a full
 training/distillation pipeline, an inference engine, and an evolutionary
@@ -17,22 +17,23 @@ self-improvement (RSI) loop.
 
 ## What lives here
 
-- **ForgeEngine** â€” unified inference engine: KV-cache strategies, decoding
+- **ForgeEngine** — unified inference engine: KV-cache strategies, decoding
   strategies, quantization, CUDA-graph decode, continuous batching, an
   OpenAI-compatible server, and 40+ opt-in inference optimizations.
-- **ForgeLM presets** â€” `forgelm_v2` (Jamba-3B port, the sole base) through
+- **Active models** — granite (`parable_granite41_3b`), spark (`spark_x26_1p7b`), lfm3 (`lfm3_1p7b`), Qwen2.5-0.5B (`qwen25_05b`, minimal test model)
+- **ForgeLM presets** — `forgelm_v2` (Jamba-3B port, archived 2026-12-08) through
   `forgelm_v14_rsi`, plus HF-compat presets for Qwen / Llama-3.x / LFM3 /
   Spark-X2.6 families.
-- **KeyStack** â€” lossless checkpoint-conversion keys: every architecture
+- **KeyStack** — lossless checkpoint-conversion keys: every architecture
   graft is zero/identity-init and bit-exact loadable (port-first,
   train-second).
-- **Training** â€” `sft_train` (completion-only loss, chunked CE, LoRA,
+- **Training** — `sft_train` (completion-only loss, chunked CE, LoRA,
   distill), GRPO/DPO runners, evolution-driven proposer hone loop.
-- **ForgeEvolve / CodeEvolve** â€” MAP-Elites + bandit program evolution with
+- **ForgeEvolve / CodeEvolve** — MAP-Elites + bandit program evolution with
   an LFM3 proposer that trains on its own verified wins (RSI loop).
-- **Self-play** â€” infinite tool-use curriculum with sandboxed execution,
+- **Self-play** — infinite tool-use curriculum with sandboxed execution,
   trajectory DB, and epoch promotion.
-- **FluxLM / STRATA** â€” non-transformer associative-memory families
+- **FluxLM / STRATA** — non-transformer associative-memory families
   (revertible journaled memory layer + packed-cell deployment format).
 
 ## Quickstart
@@ -57,47 +58,47 @@ $env:PYTHONPATH="D:\windsurf\ForgeAI"
 
 ## Wiki map
 
-- [[Architecture-Overview]] â€” package map + system diagram
-- [[Model-Presets]] â€” the `forgelm_v2 â†’ v14_rsi` lineage and ported models
-- [[Model-Components]] â€” mixers, FFNs, heads, positional encodings inventory
-- [[Checkpoint-and-Conversion]] â€” formats, Key classes, lossless ports
-- [[ForgeEngine]] â€” engine API, `activate()` parameters, invariants
-- [[KV-Cache-and-Attention]] â€” cache strategies, compaction, offload tiers
-- [[Decoding]] â€” speculative/Medusa/EAGLE/UNO, static decode graphs, perf
-- [[Quantization]] â€” int4/int8/fp8, BitNet b1.58, ForgeQuant, IRIFP4
-- [[Server-API]] â€” OpenAI-compatible endpoints, env vars, sessions
-- [[Training]] â€” SFT/GRPO/DPO runners, LoRA, data formats
-- [[Evolution-RSI]] â€” ForgeEvolve/CodeEvolve, proposer flywheel, durability
-- [[Self-Play]] â€” infinite loop, tool registry, discovery DB
-- [[FluxLM-and-STRATA]] â€” non-transformer memory models
+- [[Architecture-Overview]] — package map + system diagram
+- [[Model-Presets]] — the `forgelm_v2 → v14_rsi` lineage and ported models
+- [[Model-Components]] — mixers, FFNs, heads, positional encodings inventory
+- [[Checkpoint-and-Conversion]] — formats, Key classes, lossless ports
+- [[ForgeEngine]] — engine API, `activate()` parameters, invariants
+- [[KV-Cache-and-Attention]] — cache strategies, compaction, offload tiers
+- [[Decoding]] — speculative/Medusa/EAGLE/UNO, static decode graphs, perf
+- [[Quantization]] — int4/int8/fp8, BitNet b1.58, ForgeQuant, IRIFP4
+- [[Server-API]] — OpenAI-compatible endpoints, env vars, sessions
+- [[Training]] — SFT/GRPO/DPO runners, LoRA, data formats
+- [[Evolution-RSI]] — ForgeEvolve/CodeEvolve, proposer flywheel, durability
+- [[Self-Play]] — infinite loop, tool registry, discovery DB
+- [[FluxLM-and-STRATA]] — non-transformer memory models
 - [[XTAL-Rule-Crystallization]] — synthetic-grammar testbed: when transformers memorize vs. learn rules
-- [[GUI-and-Tools]] â€” forge_gui / forge_gui_server / agent tools
-- [[Security]] â€” sandbox, hardening posture, honest residuals
-- [[Evaluation-and-Benchmarks]] â€” eval harnesses + measured numbers
-- [[Development]] â€” tests, CI, lint, commit/agent directives
-- [[Scripts-Index]] â€” the 187 `scripts/` drivers by category
-- [[Docs-Index]] â€” annotated map of `docs/`
-- [[Tried-Inventory]] â€” **every experiment/angle already tried + verdicts**
-- [[Known-Issues-and-Roadmap]] â€” documented gaps + queued work
+- [[GUI-and-Tools]] — forge_gui / forge_gui_server / agent tools
+- [[Security]] — sandbox, hardening posture, honest residuals
+- [[Evaluation-and-Benchmarks]] — eval harnesses + measured numbers
+- [[Development]] — tests, CI, lint, commit/agent directives
+- [[Scripts-Index]] — the 187 `scripts/` drivers by category
+- [[Docs-Index]] — annotated map of `docs/`
+- [[Tried-Inventory]] — **every experiment/angle already tried + verdicts**
+- [[Known-Issues-and-Roadmap]] — documented gaps + queued work
 
 ## Latest: R72 SIFT-RSI loop on Spark (2026-11)
 
 The self-improvement loop now runs end-to-end on `spark_x26_1p7b`:
 
-- **SIFT wired into the loop** â€” `--ft-sift*` + `--ft-loss-band` pass
-  through LoopConfig â†’ sft_train in place of LoRA
-- **Held-out eval suite** â€” `--eval-online` real DBs (GSM8K/MMLU/ARC/
+- **SIFT wired into the loop** — `--ft-sift*` + `--ft-loss-band` pass
+  through LoopConfig → sft_train in place of LoRA
+- **Held-out eval suite** — `--eval-online` real DBs (GSM8K/MMLU/ARC/
   BoolQ) + `--eval-scale`/`--eval-seed`; 299 tests vs old ~35
-- **Overfit fix verified** â€” replay + loss-band + L2-SP anchor turned
+- **Overfit fix verified** — replay + loss-band + L2-SP anchor turned
   HELDOUT âˆ’0.071/ADJ âˆ’0.257 into HELDOUT âˆ’0.012/ADJ +0.029 (v7, 275
-  tests) â€” generalization preserved, demoted at the strict gate
-- **Prompt cap** â€” curriculum prompts truncated at 12k tokens (RoPE
+  tests) — generalization preserved, demoted at the strict gate
+- **Prompt cap** — curriculum prompts truncated at 12k tokens (RoPE
   overflow crash fix); per-config chat format (`spark*`/`llama*`/
   forgelm) routes all prompts
 
 Details: [[Spark-SIFT-Research]] R72 section + [[Self-Play]].
 
-Previous: R71 Streamed Intelligence â€” StreamHead (~10x tok/s), ECQ
+Previous: R71 Streamed Intelligence — StreamHead (~10x tok/s), ECQ
 codec (3.84 b/param), FisherFold, LoRA-ES, LoopThink (âˆ’6.9% loss);
 `docs/design/R71_STREAMED_INTELLIGENCE_DESIGN.md`.
 

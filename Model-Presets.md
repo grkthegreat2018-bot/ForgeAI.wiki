@@ -6,9 +6,11 @@ preset must declare its parent + document any `dropped_keys`.
 
 ## The ForgeLM chain (canonical lineage)
 
+**Active models (2026-12-08):** granite (`parable_granite41_3b`), spark (`spark_x26_1p7b`), lfm3 (`lfm3_1p7b`, checkpoint `lfm3_1p7b_cc`), and Qwen2.5-0.5B (`qwen25_05b`) as the minimal working model for tests. ForgeLM V2 Jamba-3B is archived.
+
 | Preset | Parent | What it adds | Lossless? |
 |---|---|---|---|
-| `forgelm_v2` | — | **THE DEFAULT AND SOLE BASE.** Lossless port of AI21 Jamba-Reasoning-3B: 28 layers (26 Mamba-2 + 2 GQA), d_model=2560, 20Q/1KV heads, head_dim 128, vocab 65536 untied, SwiGLU 8192, RMSNorm, no RoPE, 256K ctx, ~3.2B params (~6.1 GB bf16) | ✔ (port verified) |
+| `forgelm_v2` | — | **ARCHIVED (2026-12-08)** — former default/sole base. Lossless port of AI21 Jamba-Reasoning-3B: 28 layers (26 Mamba-2 + 2 GQA), d_model=2560, 20Q/1KV heads, head_dim 128, vocab 65536 untied, SwiGLU 8192, RMSNorm, no RoPE, 256K ctx, ~3.2B params (~6.1 GB bf16) | ✔ (port verified) |
 | `forgelm_v12_jamba` | v2 | R37 keys — Mamba-3, Kronecker embed, PIT, OutRo, ForgeHybrid — all zero/identity-init | ✔ |
 | `forgelm_v13_gdn2` | v12 | R60: `use_gdn2` — Gated DeltaNet-2 side-paths on every block, gate=0 warm start; KDA-superset, mutually exclusive with KDA | ✔ |
 | `forgelm_v14_rsi` | v13 | V14 RSI-loop coder — **intentionally non-lossless** new topology (see below) | ✘ (documented) |
