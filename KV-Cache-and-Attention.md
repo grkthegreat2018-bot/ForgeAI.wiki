@@ -39,7 +39,10 @@ by the generated tokens' real queries too; `generate`/`generate_raw`/
 `generate_stream` release an unfinished lookahead capture when the request
 ends. A `DecodeQueryTap` additionally keeps the newest decode query per
 full-attention layer so compaction can protect the copy pointer's forward
-run (`FORGE_KV_POINTER`, default 32 — see KV-Strategies).
+run (`FORGE_KV_POINTER`, default 32 — see KV-Strategies), and evicted slots
+spill to a full-fidelity pinned-host cold tier (`FORGE_KV_COLD`, default 1)
+that recall splices back iso-budget when the pointer's run crosses a
+hot-cache gap.
 
 Compressed-cache position correctness: eviction no longer rewinds RoPE time.
 Surviving K tensors carry `_forge_logical_len` and `_forge_positions`

@@ -116,9 +116,19 @@ of its strongest non-local attended position is forced into the keep set
 source forward one position per generated token, but static and
 observation scores never scored the unread successors, so compaction
 evicted them mid-copy — the "sequential forgetting" failure KVFetch
-(arXiv:2610.08811) names; that work recalls evicted tokens from a cold
-tier, while the ForgeAI variant protects them before eviction at zero
-memory cost.
+(arXiv:2610.08811) names.
+
+Cold-tier recall (FORGE_KV_COLD=1, default; FORGE_KV_COLD_MB=1024 cap) is
+the second half of the temporal channel: every evicted slot goes to a
+full-fidelity pinned-host store indexed by logical position (the 4-bit
+quantization and frequency-filtered admission of KVFetch are unnecessary
+at these lengths — LFM3 attention KV is ~22.5 KB/token, so the 1GB cap
+holds ~46k tokens). When the copy pointer's forward run crosses a gap the
+hot cache no longer holds, the missing positions are spliced back before
+the protected observation tail and recompete in the unchanged selection,
+so the total hot size is invariant (iso-budget recall-and-swap).
+Survivors are re-sorted by logical position and carry their true
+positions; multi-length-group compactions skip recall honestly.
 
 Opt-in ablations: FORGE_KV_SPAN_FORWARD=k (causal
 copy-continuation lift for successors of attended tokens) and
@@ -137,6 +147,12 @@ through the pure production path at every budget including 2% (seeds
 23+31; fair after-lookahead copy fraction 1.000), and the 32-char passkey
 goes 18/36 to 23/36 (fair fraction .28/.30 to .88). Re-scoring old
 survivors with rolling decode queries was measured and rejected: no gain.
+With cold-tier recall added at production defaults the 16-char needle
+stays 36/36 for both strategies across seeds 23/31/7/42 and ctx
+1024/2048/4096, the 32-char passkey probe reaches 34/36 with the 2%
+capacity floor broken (1024/2% 0/6 to 4/6, 2048/2% 0/6 to 6/6), and
+production teacher-forced KL at 2/5/10% improves further to snapkv
+3.08/2.00/1.40, kvsquared 3.14/2.04/1.36 nats.
 Teacher-forced fidelity (scripts/bench_kv_fidelity.py, 8 docs x 128
 tokens, KL vs standard at 5%/10% budget): snapkv 2.36/1.57, kvsquared
 2.37/1.53 nats; scored from step 16 for every variant, lookahead 16 vs 0
