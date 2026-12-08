@@ -106,7 +106,21 @@ attends to the first subtoken of a copied entity; the next queries read its
 successors. Peak memory is unchanged (the full prefill cache already
 existed). Requests ending inside the window release the capture; an engine
 whose decode bypasses the hooks (graph replay) disables lookahead after one
-warned request. Opt-in ablations: FORGE_KV_SPAN_FORWARD=k (causal
+warned request.
+
+Copy-pointer prefetch (FORGE_KV_POINTER=32, default;
+FORGE_KV_POINTER_THR=0.05): a DecodeQueryTap keeps the newest decode query
+per full-attention layer, and at every compaction the logical forward run
+of its strongest non-local attended position is forced into the keep set
+(run capped at a third of the budget). Induction heads step the copy
+source forward one position per generated token, but static and
+observation scores never scored the unread successors, so compaction
+evicted them mid-copy — the "sequential forgetting" failure KVFetch
+(arXiv:2610.08811) names; that work recalls evicted tokens from a cold
+tier, while the ForgeAI variant protects them before eviction at zero
+memory cost.
+
+Opt-in ablations: FORGE_KV_SPAN_FORWARD=k (causal
 copy-continuation lift for successors of attended tokens) and
 FORGE_KV_HEAD_AGG=hnorm|rank.
 
@@ -116,9 +130,18 @@ lookahead: standard 36/36, snapkv 29/36, kvsquared 25/36. With lookahead the
 short answer is written from the uncompressed cache, so long answers are
 needed (`--passkey-extra N`): a 20-token passkey went from 0/36 to 8/36
 exact hits at lookahead 8; a ~33-token passkey stays 0/36 at every setting
-(verbatim copies of a third of the budget are beyond token eviction).
+(verbatim copies of a third of the budget are beyond token eviction —
+before the copy pointer). With copy-pointer prefetch at the production
+default the 16-char passkey needle is 36/36 for BOTH snapkv and kvsquared
+through the pure production path at every budget including 2% (seeds
+23+31; fair after-lookahead copy fraction 1.000), and the 32-char passkey
+goes 18/36 to 23/36 (fair fraction .28/.30 to .88). Re-scoring old
+survivors with rolling decode queries was measured and rejected: no gain.
 Teacher-forced fidelity (scripts/bench_kv_fidelity.py, 8 docs x 128
 tokens, KL vs standard at 5%/10% budget): snapkv 2.36/1.57, kvsquared
 2.37/1.53 nats; scored from step 16 for every variant, lookahead 16 vs 0
-lowers 2%/5% KL by 0.16-0.23/0.13 nats and is neutral at 10%. Harness
-evidence on one model, not a paper-quality claim.
+lowers 2%/5% KL by 0.16-0.23/0.13 nats and is neutral at 10%. The copy
+pointer is not a natural-text tax: 8-doc KL at 2/5/10% budgets, pointer
+run 32 vs off — snapkv 3.61/2.35/1.60 vs 3.70/2.38/1.63, kvsquared
+3.77/2.32/1.59 vs 3.76/2.41/1.62 nats. Harness evidence on one model, not
+a paper-quality claim.

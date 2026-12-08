@@ -37,7 +37,9 @@ single-token decode inputs and the first compaction waits for them
 (`FORGE_KV_LOOKAHEAD=16`, 0 = compact at prefill), so survivors are scored
 by the generated tokens' real queries too; `generate`/`generate_raw`/
 `generate_stream` release an unfinished lookahead capture when the request
-ends.
+ends. A `DecodeQueryTap` additionally keeps the newest decode query per
+full-attention layer so compaction can protect the copy pointer's forward
+run (`FORGE_KV_POINTER`, default 32 — see KV-Strategies).
 
 Compressed-cache position correctness: eviction no longer rewinds RoPE time.
 Surviving K tensors carry `_forge_logical_len` and `_forge_positions`
