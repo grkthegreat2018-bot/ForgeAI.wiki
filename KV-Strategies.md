@@ -150,9 +150,12 @@ survivors with rolling decode queries was measured and rejected: no gain.
 With cold-tier recall added at production defaults the 16-char needle
 stays 36/36 for both strategies across seeds 23/31/7/42 and ctx
 1024/2048/4096, the 32-char passkey probe reaches 34/36 with the 2%
-capacity floor broken (1024/2% 0/6 to 4/6, 2048/2% 0/6 to 6/6), and
-production teacher-forced KL at 2/5/10% improves further to snapkv
-3.08/2.00/1.40, kvsquared 3.14/2.04/1.36 nats.
+capacity floor broken. Production 32-char passkey needle (seeds 23+31,
+ctx 1024+2048): kvsquared 35/36, snapkv 34/36 — the only failures are
+the tightest cell (ctx1024/2%, hot budget 20 tokens vs a ~40-token copy;
+pre-lookahead baseline 0/36). Production teacher-forced KL at 2/5/10%
+improves further to snapkv 3.08/2.00/1.40, kvsquared 3.14/2.04/1.36
+nats.
 Teacher-forced fidelity (scripts/bench_kv_fidelity.py, 8 docs x 128
 tokens, KL vs standard at 5%/10% budget): snapkv 2.36/1.57, kvsquared
 2.37/1.53 nats; scored from step 16 for every variant, lookahead 16 vs 0
