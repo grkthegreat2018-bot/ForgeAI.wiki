@@ -32,14 +32,20 @@ and scaling (no second model forward), apply one survivor set across all
 attention layers, then free the capture. Storage is pinned CPU by default:
 `FORGE_KV2_ACT_CAPTURE=cpu|gpu|off`, `FORGE_KV2_ACT_MAX_MB=2048`.
 Production `StandardDecoding` prefill is wired as well as engine `_prefill`
-and chunked prefill.
+and chunked prefill. By default the hooks also keep the first 16
+single-token decode inputs and the first compaction waits for them
+(`FORGE_KV_LOOKAHEAD=16`, 0 = compact at prefill), so survivors are scored
+by the generated tokens' real queries too; `generate`/`generate_raw`/
+`generate_stream` release an unfinished lookahead capture when the request
+ends.
 
 Compressed-cache position correctness: eviction no longer rewinds RoPE time.
 Surviving K tensors carry `_forge_logical_len` and `_forge_positions`
 metadata; decode concatenation extends both, and sliding-window layers mask
 survivors by logical distance. Needle bench on LFM3 1.7B (2 seeds, ctx
-1024+2048, depths 0.1/0.5/0.9, budgets 2/5/10%): standard 36/36, snapkv
-29/36, kvsquared 25/36. See KV-Strategies for the fidelity numbers.
+1024+2048, depths 0.1/0.5/0.9, budgets 2/5/10%, short passkey, before
+lookahead): standard 36/36, snapkv 29/36, kvsquared 25/36. See
+KV-Strategies for long-passkey and fidelity numbers.
 
 ## `PreAllocatedKVCache` — the production cache
 

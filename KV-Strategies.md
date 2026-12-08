@@ -92,10 +92,33 @@ Scoring: replay importance keeps each key's strongest head
 (FORGE_KV_HEAD_AGG=max — a shared-survivor analogue of HeadKV/Ada-KV
 head-level budgets), and generated-token KeyDiff scores are quantile-mapped
 onto the exact attention-mass scale before ranking (FORGE_KV_PROXY_QMAP=1).
+The contiguous-span prior measures adjacency in logical stream positions:
+after a compaction, physically adjacent survivors can be hundreds of tokens
+apart and must not lift each other (fixing this took kvsquared from 13 to
+16 of 24 needle cases at 2%/5% budgets).
+
+Lookahead observation (FORGE_KV_LOOKAHEAD=16, default): the first
+compaction waits 16 decode steps, and the capture hooks keep the
+single-token decode inputs so the first generated tokens' real queries vote
+on survivors (an LAQ-style lookahead, but the lookahead tokens are real
+output, not discarded pseudo-queries). The prompt-end observation window
+attends to the first subtoken of a copied entity; the next queries read its
+successors. Peak memory is unchanged (the full prefill cache already
+existed). Requests ending inside the window release the capture; an engine
+whose decode bypasses the hooks (graph replay) disables lookahead after one
+warned request. Opt-in ablations: FORGE_KV_SPAN_FORWARD=k (causal
+copy-continuation lift for successors of attended tokens) and
+FORGE_KV_HEAD_AGG=hnorm|rank.
 
 Needle bench (scripts/bench_kv_needle.py, LFM3 1.7B, seeds 23+31, ctx
-1024+2048, depths 0.1/0.5/0.9, budgets 2/5/10%): standard 36/36, snapkv
-29/36, kvsquared 25/36; the 2% budget is the remaining weak cell.
+1024+2048, depths 0.1/0.5/0.9, budgets 2/5/10%), short passkey, before
+lookahead: standard 36/36, snapkv 29/36, kvsquared 25/36. With lookahead the
+short answer is written from the uncompressed cache, so long answers are
+needed (`--passkey-extra N`): a 20-token passkey went from 0/36 to 8/36
+exact hits at lookahead 8; a ~33-token passkey stays 0/36 at every setting
+(verbatim copies of a third of the budget are beyond token eviction).
 Teacher-forced fidelity (scripts/bench_kv_fidelity.py, 8 docs x 128
-tokens, KL vs standard at 5%/10% budget): snapkv 2.36/1.56, kvsquared
-2.37/1.56 nats. Harness evidence on one model, not a paper-quality claim.
+tokens, KL vs standard at 5%/10% budget): snapkv 2.36/1.57, kvsquared
+2.37/1.53 nats; scored from step 16 for every variant, lookahead 16 vs 0
+lowers 2%/5% KL by 0.16-0.23/0.13 nats and is neutral at 10%. Harness
+evidence on one model, not a paper-quality claim.
