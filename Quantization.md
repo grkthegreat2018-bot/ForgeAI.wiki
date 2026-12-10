@@ -104,3 +104,45 @@ codebook is the enabler.
 Bench: `scripts/bench_ecq_codec.py` (real safetensors tensors).
 Caveat: pure-Python range coder ~1-3M sym/s — offline packing only until
 an ANS/rANS path lands.
+
+## ForgeQuant int4 batched decode kernel (2026-12-08)
+
+The batched (M>=2) int4 GEMM in `forge/engine/quant/forge_quant.py` was
+rewritten for tensor-core execution:
+
+- **Before**: dequantized to fp32, `tl.dot(input_precision="ieee")` — no
+  tensor cores, ~253us/call GPU time at batch 4, and batching cost MORE
+  per step instead of amortizing weight reads (flat ~40ms/step at all
+  batch widths on LFM3).
+- **After**: int4 weights dequantized to bf16 in registers, activations
+  cast to bf16, tensor-core `tl.dot` with fp32 accumulation — bit-exact
+  vs the fp32-ieee kernel for the production contract (int4 values are
+  small integers exactly representable in bf16; activations are
+  bf16-native). ~17us/call. Sparse INT8 outlier correction now applies
+  in fp32 (was bf16 — numerically backwards) and its index tensors are
+  cached instead of rebuilt per call.
+
+End-to-end production `ForgeEngine.generate_batch` on LFM3-1.7B,
+16-token lookahead decode (aggregate tok/s):
+
+| batch | int4 before | int4 fixed | bf16 (quantize=None) |
+|---|---|---|---|
+| 4 | 97 | 784 | 565 |
+| 8 | 194 | 1518 | 1114 |
+| 16 | 382 | **2696** | 2088 |
+
+int4 weight-only is the right design for batched decode (weight bytes
+dominate memory traffic; int4 reads ~4x fewer bytes than bf16) — it
+just needed a tensor-core kernel. bf16 batch-16 is already at its
+memory roofline (~4GB weights/step / 550GB/s); int4's roofline is ~4x
+higher.
+
+Accuracy: kernel vs fp32 reference rel err ~1.6e-3 at M=2/M=16 —
+strictly better than the pre-fix kernel (~1.9e-3), residual is
+pre-existing and below the int4 noise floor.
+
+Gotchas:
+- `activate(quantize=None)` does NOT truly restore bf16 execution
+  (module objects stay quantized); pass `quantize=None` at load time.
+- Batch-width CUDA-graph capture costs ~76-98s per width (torch.compile
+  warmup) — production batch serving should pre-capture widths.
